@@ -110,7 +110,7 @@ skills/cli-devops-with-ultimate-ui/
     principles.md                   streams, capability detection, --json, help, exit codes, errors
     palette.md                      aurora identity: roles, WCAG contrast, gradient stops, glyphs
     anatomy.md                      banner, status, steps, progress, table, tree, panel, diff, footer
-    motion.md                       latency ladder, sweep, spinners, progress, thinking indicator
+    motion.md                       latency ladder, sweep, spinners, state spinners, progress, bar styles
     launcher.md                     filterable select list and keybinding footer
     interactive-tui.md              terminal modes, keyboard, mouse, layout, resize, accessibility
     agent-ui.md                     transcript, tool call cards, permission prompts, token footer
@@ -121,15 +121,18 @@ skills/cli-devops-with-ultimate-ui/
   scripts/
     check_cli.py                    pty harness: pipe, NO_COLOR, CI, help, version, json, usage, Ctrl-C
     palette.py                      swatches, WCAG table, Rich or Ink theme export, gradient stops
-    demo_gallery.py                 reference tool built on the template
+    demo_gallery.py                 reference tool built on the template; --loaders shows the catalogue
   assets/
     theme.json                      source of truth for roles, gradient, glyphs, box sets
-    spinners.json                   curated spinner frames with ASCII fallbacks
+    spinners.json                   plain spinners and the 22 state spinners, with ASCII fallbacks
     README-template.md              README skeleton with complexity, flags and exit code tables
     templates/python/ui.py          vendorable output module (Rich)
     templates/python/test_ui.py     its unit tests
+    templates/python/loaders.py     optional: 24 bar styles and 22 state spinners, no dependency
+    templates/python/test_loaders.py   its unit tests
     templates/python/font-shadow.json  ANSI Shadow glyph table, no runtime dependency
     templates/typescript/theme.ts   vendorable module for Ink
+    templates/typescript/loaders.ts the same bar styles and state spinners, identical frames
 ```
 
 ## Example
@@ -154,6 +157,141 @@ make example    # installs it in a temp venv, runs its tests and the harness
 The vendored `ui.py` inside it is compared against the template on every run.
 An example that has silently drifted from the thing it demonstrates is worse
 than no example.
+
+## Bar styles and state spinners
+
+![All 24 bar styles and 22 state spinners in the aurora gradient](docs/loaders/catalogue.gif)
+
+`loaders.py` and `loaders.ts` are optional modules beside the templates. They
+hold 24 bar styles and 22 state spinners. The default spinner and bar of the
+skill need neither file. The shape comes from the module. The colour is always
+the aurora gradient on the bright cells and the `border` role on the dim ones.
+
+```
+make demo-loaders    # the catalogue above, moving in this terminal
+```
+
+### API
+
+Python, through `ui.py`:
+
+| Call | Result |
+| :-- | :-- |
+| `ui.progress(style="water")` | Rich `Progress` with the named bar style, counts, elapsed and ETA |
+| `ui.status(msg, state="searching")` | spinner with the frames of the named state while a block runs |
+| `ui.thinking(verbs=["Searching"], state="searching")` | agent wait line with the state frames, elapsed, counter and interrupt hint |
+| `ui.bar_frame(style, fraction, width=26, done=False, still=False)` | one tinted frame of a bar as Rich `Text` |
+| `ui.state_frame(state, still=False)` | the current tinted frame of a state spinner as Rich `Text` |
+
+Pure functions in `loaders.py`, no Rich and no terminal access:
+
+| Call | Result |
+| :-- | :-- |
+| `bar_cells(name, progress, width=26, tick=0, after=0.0, unicode=True)` | one frame as `[(text, level), ...]`, exactly `width` cells |
+| `bar_text(name, progress, width=26, tick=0, after=0.0, unicode=True)` | the same frame as a plain string |
+| `state_frames(name, unicode=True)` | tuple of frames of a state spinner |
+| `to_ascii(text)` | one cell for one cell transliteration |
+| `BARS`, `SOBER`, `PLAYFUL`, `STATES` | the names, by tier, and `State(verb, interval, frames, ascii)` |
+
+| Argument | Values |
+| :-- | :-- |
+| `progress` | 0 to 1, clamped |
+| `width` | cells, minimum 10, default 26 |
+| `tick` | integer that advances 30 times a second; a constant gives a still frame |
+| `after` | 0 to 1 once the work is done; drives the ending of `lights`, `fuse`, `barcode` and `bowling` |
+| `unicode` | `False` returns the ASCII fallback at the same width |
+| level | `BRIGHT` (1) takes the gradient, `DIM` (0) the border role, `ALERT` the error role |
+
+TypeScript, in `loaders.ts`: `barCells`, `barText`, `stateFrames`, `toAscii`,
+`BARS`, `SOBER`, `PLAYFUL`, `STATES`, with the same arguments in the same
+order. Both modules return identical frames. Other stacks read the `states`
+block of `assets/spinners.json`.
+
+| Condition | Behaviour |
+| :-- | :-- |
+| stderr is a terminal | animated, gradient cycles while the region is live |
+| finished | bar drawn once in its settled state, spinner replaced by the ok glyph |
+| piped, `CI`, `NO_COLOR`, `TERM=dumb` | no bar, one plain line per status, no escape codes |
+| locale without UTF-8 | ASCII fallback, same cell count |
+| 256 or 16 colours | `accent` role in place of the gradient |
+
+### Sober bar styles
+
+For any tool. One style per tool.
+
+| Preview | Style | Shape | Python |
+| :-- | :-- | :-- | :-- |
+| <img src="docs/loaders/bars/smooth.gif" width="297" alt="smooth bar style"> | `smooth` | solid fill, eighth of a cell steps | `ui.progress(style="smooth")` |
+| <img src="docs/loaders/bars/fade.gif" width="297" alt="fade bar style"> | `fade` | soft leading edge | `ui.progress(style="fade")` |
+| <img src="docs/loaders/bars/water.gif" width="297" alt="water bar style"> | `water` | level rises with a wave on top | `ui.progress(style="water")` |
+| <img src="docs/loaders/bars/bricks.gif" width="297" alt="bricks bar style"> | `bricks` | blocks slide in and stack | `ui.progress(style="bricks")` |
+| <img src="docs/loaders/bars/zip.gif" width="297" alt="zip bar style"> | `zip` | teeth close behind a slider | `ui.progress(style="zip")` |
+| <img src="docs/loaders/bars/lights.gif" width="297" alt="lights bar style"> | `lights` | a string of lamps, twinkles when done | `ui.progress(style="lights")` |
+| <img src="docs/loaders/bars/classic.gif" width="297" alt="classic bar style"> | `classic` | `[###---]`, ASCII in any locale | `ui.progress(style="classic")` |
+| <img src="docs/loaders/bars/diamonds.gif" width="297" alt="diamonds bar style"> | `diamonds` | filled and hollow marks | `ui.progress(style="diamonds")` |
+| <img src="docs/loaders/bars/barcode.gif" width="297" alt="barcode bar style"> | `barcode` | prints, then a scan line passes | `ui.progress(style="barcode")` |
+| <img src="docs/loaders/bars/battery.gif" width="297" alt="battery bar style"> | `battery` | cells fill, the charging one blinks | `ui.progress(style="battery")` |
+| <img src="docs/loaders/bars/disco.gif" width="297" alt="disco bar style"> | `disco` | equaliser columns | `ui.progress(style="disco")` |
+| <img src="docs/loaders/bars/volume.gif" width="297" alt="volume bar style"> | `volume` | rising ramp | `ui.progress(style="volume")` |
+
+### Playful bar styles
+
+Used only when asked for by name. `almost`, `decode`, `fuse` and `bowling`
+print words.
+
+| Preview | Style | Shape | Python |
+| :-- | :-- | :-- | :-- |
+| <img src="docs/loaders/bars/snake.gif" width="297" alt="snake bar style"> | `snake` | grows as it eats | `ui.progress(style="snake")` |
+| <img src="docs/loaders/bars/train.gif" width="297" alt="train bar style"> | `train` | one more carriage every few percent | `ui.progress(style="train")` |
+| <img src="docs/loaders/bars/domino.gif" width="297" alt="domino bar style"> | `domino` | pieces fall in sequence | `ui.progress(style="domino")` |
+| <img src="docs/loaders/bars/mow.gif" width="297" alt="mow bar style"> | `mow` | a mower cuts the row | `ui.progress(style="mow")` |
+| <img src="docs/loaders/bars/fuse.gif" width="297" alt="fuse bar style"> | `fuse` | burns to the end, prints a word | `ui.progress(style="fuse")` |
+| <img src="docs/loaders/bars/almost.gif" width="297" alt="almost bar style"> | `almost` | types a sentence | `ui.progress(style="almost")` |
+| <img src="docs/loaders/bars/chomp.gif" width="297" alt="chomp bar style"> | `chomp` | a mouth eats the dots | `ui.progress(style="chomp")` |
+| <img src="docs/loaders/bars/rally.gif" width="297" alt="rally bar style"> | `rally` | a ball bounces in the space left | `ui.progress(style="rally")` |
+| <img src="docs/loaders/bars/decode.gif" width="297" alt="decode bar style"> | `decode` | noise resolves into a sentence | `ui.progress(style="decode")` |
+| <img src="docs/loaders/bars/fish.gif" width="297" alt="fish bar style"> | `fish` | swims across | `ui.progress(style="fish")` |
+| <img src="docs/loaders/bars/bowling.gif" width="297" alt="bowling bar style"> | `bowling` | a ball rolls to the pins, prints a word | `ui.progress(style="bowling")` |
+| <img src="docs/loaders/bars/popcorn.gif" width="297" alt="popcorn bar style"> | `popcorn` | cells pop in scattered order | `ui.progress(style="popcorn")` |
+
+### State spinners
+
+The frames say what the tool is doing. Each state has its own frame interval.
+The verb is the default label; the message passed to `ui.status` is the
+caller's.
+
+| Preview | State | Default verb | ms per frame | Python |
+| :-- | :-- | :-- | --: | :-- |
+| <img src="docs/loaders/states/thinking.gif" width="216" alt="thinking state spinner"> | `thinking` | Thinking | 200 | `ui.status(msg, state="thinking")` |
+| <img src="docs/loaders/states/thinking_deeper.gif" width="216" alt="thinking_deeper state spinner"> | `thinking_deeper` | Thinking deeper | 400 | `ui.status(msg, state="thinking_deeper")` |
+| <img src="docs/loaders/states/planning.gif" width="216" alt="planning state spinner"> | `planning` | Planning | 100 | `ui.status(msg, state="planning")` |
+| <img src="docs/loaders/states/searching.gif" width="216" alt="searching state spinner"> | `searching` | Searching | 100 | `ui.status(msg, state="searching")` |
+| <img src="docs/loaders/states/reading.gif" width="216" alt="reading state spinner"> | `reading` | Reading | 200 | `ui.status(msg, state="reading")` |
+| <img src="docs/loaders/states/writing.gif" width="216" alt="writing state spinner"> | `writing` | Writing | 100 | `ui.status(msg, state="writing")` |
+| <img src="docs/loaders/states/streaming.gif" width="216" alt="streaming state spinner"> | `streaming` | Streaming | 100 | `ui.status(msg, state="streaming")` |
+| <img src="docs/loaders/states/reviewing.gif" width="216" alt="reviewing state spinner"> | `reviewing` | Reviewing | 200 | `ui.status(msg, state="reviewing")` |
+| <img src="docs/loaders/states/finding_the_bug.gif" width="216" alt="finding_the_bug state spinner"> | `finding_the_bug` | Finding the bug | 100 | `ui.status(msg, state="finding_the_bug")` |
+| <img src="docs/loaders/states/running_tests.gif" width="216" alt="running_tests state spinner"> | `running_tests` | Running tests | 200 | `ui.status(msg, state="running_tests")` |
+| <img src="docs/loaders/states/compiling.gif" width="216" alt="compiling state spinner"> | `compiling` | Compiling | 100 | `ui.status(msg, state="compiling")` |
+| <img src="docs/loaders/states/installing.gif" width="216" alt="installing state spinner"> | `installing` | Installing | 100 | `ui.status(msg, state="installing")` |
+| <img src="docs/loaders/states/deploying.gif" width="216" alt="deploying state spinner"> | `deploying` | Deploying | 100 | `ui.status(msg, state="deploying")` |
+| <img src="docs/loaders/states/spinning_up.gif" width="216" alt="spinning_up state spinner"> | `spinning_up` | Spinning up | 100 | `ui.status(msg, state="spinning_up")` |
+| <img src="docs/loaders/states/connecting.gif" width="216" alt="connecting state spinner"> | `connecting` | Connecting | 100 | `ui.status(msg, state="connecting")` |
+| <img src="docs/loaders/states/retrying.gif" width="216" alt="retrying state spinner"> | `retrying` | Retrying | 100 | `ui.status(msg, state="retrying")` |
+| <img src="docs/loaders/states/rate_limited.gif" width="216" alt="rate_limited state spinner"> | `rate_limited` | Rate limited | 500 | `ui.status(msg, state="rate_limited")` |
+| <img src="docs/loaders/states/waiting_for_you.gif" width="216" alt="waiting_for_you state spinner"> | `waiting_for_you` | Waiting for you | 500 | `ui.status(msg, state="waiting_for_you")` |
+| <img src="docs/loaders/states/handing_off.gif" width="216" alt="handing_off state spinner"> | `handing_off` | Handing off | 100 | `ui.status(msg, state="handing_off")` |
+| <img src="docs/loaders/states/compacting.gif" width="216" alt="compacting state spinner"> | `compacting` | Compacting | 100 | `ui.status(msg, state="compacting")` |
+| <img src="docs/loaders/states/undoing.gif" width="216" alt="undoing state spinner"> | `undoing` | Undoing | 100 | `ui.status(msg, state="undoing")` |
+| <img src="docs/loaders/states/random_selection.gif" width="216" alt="random_selection state spinner"> | `random_selection` | Random selection | 100 | `ui.status(msg, state="random_selection")` |
+
+The previews are rendered by `docs/render_previews.py` from the same functions
+a tool calls. The shapes and the frames are adapted from
+[cli-kit](https://github.com/benjilx/cli-kit) by Ben Gordon, MIT License; the
+notice is in `LICENSE-cli-kit.txt` next to each module. Changes from the
+original: `hearts` is `diamonds` with geometric glyphs, `pacman` is `chomp`,
+`pong` is `rally`, state names are in snake case, and `done` is left out
+because the template owns the completion glyph.
 
 ## Identity
 
@@ -202,4 +340,6 @@ CI runs the tests, the harness and the house style check on Python 3.10 and
 ## License
 
 MIT. The ANSI Shadow glyph table in `font-shadow.json` was generated from the
-figlet font of the same name.
+figlet font of the same name. The bar shapes and state spinner frames in
+the `loaders` modules are adapted from cli-kit, MIT License, Copyright (c) 2026
+Ben Gordon.

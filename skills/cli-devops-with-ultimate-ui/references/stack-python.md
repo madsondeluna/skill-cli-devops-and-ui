@@ -21,6 +21,13 @@ the matching unittest module. `scripts/demo_gallery.py` shows the template
 used by a complete shape 1 tool. The section below explains what the template
 does and why, for when it needs to be extended.
 
+`loaders.py` in the same folder is optional: 24 bar shapes and 22 state
+spinners, pure Python with no dependency. Copy it (with `LICENSE-cli-kit.txt`
+and `test_loaders.py`) only when the tool uses `ui.progress(style=...)`,
+`ui.status(..., state=...)` or `ui.thinking(state=...)`; `ui.py` imports it on
+first use and works without it. The catalogue and the rules for choosing are in
+`motion.md`.
+
 ## Output module (`ui.py`)
 
 The single place that knows about terminals. Every command imports `out` and `err` from here.

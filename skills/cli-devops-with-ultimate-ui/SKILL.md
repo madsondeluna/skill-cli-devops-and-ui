@@ -4,7 +4,7 @@ description: Builds, reviews and polishes command line tools and terminal UIs th
 license: MIT
 metadata:
   author: Madson A. de Luna Aragao
-  version: 1.0.0
+  version: 1.1.0
   category: developer-tools
   tags: [cli, tui, terminal, python, typescript, rich, textual, ink, typer, go, rust]
 ---
@@ -68,7 +68,7 @@ streams, TTY, NO_COLOR, exit codes, --json and help. Then load by need:
 |---|---|
 | Colors, contrast, gradient stops, glyphs, box drawing | `references/palette.md` |
 | What a screen is made of: banner, status, steps, progress, table, tree, diff, panel, prompt, footer | `references/anatomy.md` |
-| Spinners, progress, animated gradient, streaming, flicker free rendering | `references/motion.md` |
+| Spinners, state spinners, progress, bar styles, animated gradient, streaming, flicker free rendering | `references/motion.md` |
 | Launcher screens, single choice menus, keybinding footers | `references/launcher.md` |
 | Full screen apps: alt screen, keyboard, mouse, focus, resize, modals | `references/interactive-tui.md` |
 | Agent front ends: transcript, tool call cards, diffs, approval prompts, token footer | `references/agent-ui.md` |
@@ -172,6 +172,9 @@ knows about TTYs, color depth, animation and the theme. They ship the
 environment detection, the tiered palette, the OKLCH gradient sampler with
 depth fallback, synchronized output, Ctrl-C handling, the `--color` flag and
 JSON emission. `assets/templates/python/test_ui.py` is the matching test.
+`loaders.py` and `loaders.ts` beside them are optional: 24 bar shapes and 22
+state spinners (searching, compiling, rate limited) that the template tints
+with the identity gradient. The default spinner and bar need neither file.
 `scripts/demo_gallery.py` is a complete shape 1 reference tool built on the
 template; run it to show the identity before writing code.
 
@@ -289,7 +292,10 @@ Three fixed decisions shape every tool built here:
    and `motion.md` for why the sweep is a soft band rather than a hard edge.
 2. Motion: spinners and progress bars carry the gradient and cycle it
    continuously while the live region is visible, then freeze at completion.
-   One moving gradient at a time; nothing static ever shimmers.
+   One moving gradient at a time; nothing static ever shimmers. A tool may
+   swap the shape (a bar style, a state spinner from `motion.md`) but never
+   the colour: every shape wears the same gradient. The playful bar styles
+   are used only when the user asks for one by name.
 3. Grouping: rounded panels with a visible border (`ui.panel`) are the default
    way to group a block of output. ASCII box when the locale is not UTF-8. A
    choice is presented as a launcher inside one panel, with a permanent
@@ -348,4 +354,6 @@ with its fix, plus a patched file when the fix is mechanical.
 
 Original content, informed by the GNU Coding Standards, the POSIX utility
 conventions, Microsoft's .NET command line guidance, the Agent Skills format,
-and the terminal work of Charm, Textual and Rich.
+and the terminal work of Charm, Textual and Rich. The bar shapes and state
+spinner frames in the `loaders` modules are adapted from cli-kit by Ben Gordon
+(MIT License, notice in `LICENSE-cli-kit.txt` next to each module).

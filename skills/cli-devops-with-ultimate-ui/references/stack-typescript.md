@@ -17,6 +17,13 @@ output, `installSignalHandlers` and `emit`. Copy it to `src/ui/theme.ts`; the
 Ink components in this file consume it. Run `python scripts/palette.py --ink`
 to regenerate the theme object from `assets/theme.json`.
 
+`assets/templates/typescript/loaders.ts` is optional and pure (no dependency,
+no terminal access): `barCells` returns one frame of a named bar shape as
+`[text, level]` pieces and `stateFrames` returns the frames of a state spinner.
+Paint the bright pieces with `sampleGradient` from `theme.ts` and the dim ones
+with the `border` role. Copy `LICENSE-cli-kit.txt` with it. The catalogue and
+the rules for choosing are in `motion.md`.
+
 Notes on the ecosystem as of 2026:
 
 - Ink 6.x: still the default, uses Yoga for flexbox, emits DEC 2026 synchronized output since 6.7, renders only the last frame in CI (`CI` env), has `INK_SCREEN_READER` support. Maintenance has slowed; `@claude-code-kit/ink-renderer` is a community extraction of Claude Code's renderer with a pure TypeScript Yoga port and a component library (REPL, Dialog, Tabs, FuzzyPicker, ThemeProvider) that can replace `ink` for shape 3 when a batteries included REPL is wanted.

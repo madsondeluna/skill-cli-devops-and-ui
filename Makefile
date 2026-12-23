@@ -7,7 +7,7 @@ CLAUDE_SKILLS := $(HOME)/.claude/skills
 INSTALLED     := $(CLAUDE_SKILLS)/$(NAME)
 CODEX_SKILLS  := $(HOME)/.agents/skills
 
-.PHONY: help test audit refs style check example demo palette package install install-codex install-gemini install-all uninstall verify-install clean
+.PHONY: help test audit refs style check example demo demo-loaders previews palette package install install-codex install-gemini install-all uninstall verify-install clean
 
 help:
 	@echo "test     run the template unit tests"
@@ -16,6 +16,8 @@ help:
 	@echo "check    test, audit, style and refs, the way CI runs them"
 	@echo "example  build examples/pseq in a temp venv, run its tests and the harness"
 	@echo "demo     render the component gallery in this terminal"
+	@echo "demo-loaders  show every bar style and state spinner, moving"
+	@echo "previews render the README GIFs under docs/loaders (needs Pillow, macOS fonts)"
 	@echo "palette  print the palette and its WCAG contrast table"
 	@echo "package  build dist/cli-devops-with-ultimate-ui.skill for upload to Claude"
 	@echo "install  copy the skill into ~/.claude/skills for Claude Code"
@@ -27,7 +29,7 @@ help:
 	@echo "clean    remove build artifacts and caches"
 
 test:
-	cd $(SKILL)/assets/templates/python && $(PY) -m unittest -v test_ui
+	cd $(SKILL)/assets/templates/python && $(PY) -m unittest -v test_ui test_loaders
 
 audit:
 	cd $(SKILL) && $(PY) scripts/check_cli.py --timeout 30 -- $(PY) scripts/demo_gallery.py
@@ -63,6 +65,12 @@ check: test audit style refs
 
 demo:
 	cd $(SKILL) && $(PY) scripts/demo_gallery.py
+
+demo-loaders:
+	cd $(SKILL) && $(PY) scripts/demo_gallery.py --loaders
+
+previews:
+	$(PY) docs/render_previews.py
 
 palette:
 	cd $(SKILL) && $(PY) scripts/palette.py --contrast

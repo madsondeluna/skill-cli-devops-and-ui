@@ -92,7 +92,7 @@ While the model works, show a live line that gives three facts: something is hap
   * Reasoning (12s, 2.1k tokens)  esc to interrupt
 ```
 
-Rotate the verb from a small list to avoid a static feel, use the `pulse` spinner, keep the elapsed time. When streaming starts the line is replaced by the message. Show the extended reasoning text only in a collapsible block, dim, when the user enabled it.
+Rotate the verb from a small list to avoid a static feel, use the `pulse` spinner, keep the elapsed time. When the agent knows which phase it is in, say it with the frames too: the state spinners in `motion.md` cover the phases of an agent loop (`thinking`, `planning`, `searching`, `reading`, `writing`, `running_tests`, `reviewing`, `compacting`, `handing_off`, `rate_limited`, `waiting_for_you`), and `ui.thinking(verbs=["Searching"], state="searching")` swaps the glyph while keeping elapsed, counter and hint. When streaming starts the line is replaced by the message. Show the extended reasoning text only in a collapsible block, dim, when the user enabled it.
 
 ## Input box
 

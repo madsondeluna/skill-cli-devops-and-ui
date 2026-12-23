@@ -11,9 +11,10 @@ Public surface:
     gradient_text  -> Text      static multi-hue gradient over a string
     banner()                    ASCII art title, animated slogan, options list
     ascii_art()                 render a string in the built in 5x5 block font
-    status()                    spinner with a cycling gradient glyph
+    status()                    spinner with a cycling gradient glyph; state= picks a shape
     thinking()                  agent wait: pulsing glyph, rotating verb, elapsed, escape hint
-    progress()                  progress bar with a cycling gradient fill
+    progress()                  progress bar with a cycling gradient fill; style= picks a shape
+    bar_frame(), state_frame()  one tinted frame of a shape or a state, to place yourself
     panel()                     rounded panel, the default block grouping
     select()                    launcher: filterable list, arrows, keybinding footer
     keybar()                    persistent footer of key hints
@@ -450,6 +451,23 @@ def banner(title: str, slogan: str = "", options: Sequence[tuple[str, str]] = ()
     err.print(gradient_rule())
 
 
+def _loaders() -> Any:
+    """The optional sibling module with the bar shapes and the state spinners.
+
+    Imported on first use, so a tool that keeps the default spinner and bar
+    never needs the file. Relative when ui.py lives in a package, flat when it
+    sits next to a script.
+    """
+    try:
+        if __package__:
+            from . import loaders
+        else:
+            import loaders  # type: ignore[no-redef]
+    except ImportError as exc:
+        raise RuntimeError("style= and state= need loaders.py copied next to ui.py") from exc
+    return loaders
+
+
 class _GradientSpinner(ProgressColumn):
     """Spinner glyph whose color cycles through the identity gradient.
 
@@ -468,6 +486,84 @@ class _GradientSpinner(ProgressColumn):
         if env.depth < 16_777_216:
             return Text(frame, style=theme["accent"])
         return Text(frame, style=_sample(t * 0.35, _stops()))
+
+
+def state_frame(state: str, still: bool = False) -> Text:
+    """The current frame of a state spinner from loaders.py, tinted.
+
+    Same colour rule as the identity spinner (one hue for the whole frame,
+    cycling through the gradient), but each state keeps its own interval:
+    `waiting_for_you` blinks twice a second on purpose, and speeding it up to
+    match the others would erase what it says. `still` gives the first frame
+    at phase zero, for a catalogue or a snapshot test.
+    """
+    mod = _loaders()
+    frames = mod.state_frames(state, unicode=env.unicode)
+    t = 0.0 if still else time.monotonic()
+    frame = frames[int(t * 1000 / mod.STATES[state].interval) % len(frames)]
+    if env.depth < 16_777_216:
+        return Text(frame, style=theme["accent"])
+    return Text(frame, style=_sample(t * 0.35, _stops()))
+
+
+def bar_frame(style: str, fraction: float, width: int = 26, done: bool = False,
+              still: bool = False) -> Text:
+    """One frame of a bar drawn by a shape from loaders.py, tinted.
+
+    The shape decides the characters and which of them are bright; this
+    function decides the colours, so every shape wears the identity: bright
+    cells take the gradient by position, dim cells the border role. `done`
+    draws the settled state of a finished bar, and with `still` it stops
+    moving, which is how a bar is left in the scrollback.
+    """
+    frozen = done or still
+    now = 0.0 if frozen else time.monotonic()
+    cells = _loaders().bar_cells(style, fraction, width, tick=int(now * 30),
+                                 after=1.0 if done else 0.0, unicode=env.unicode)
+    width = sum(len(text) for text, _ in cells)
+    phase = now * 0.25
+    bar = Text()
+    x = 0
+    for text, level in cells:
+        if level == 1 and env.depth >= 16_777_216:
+            for ch in text:
+                bar.append(ch, style=_sample(x / width * 0.6 + phase, _stops()))
+                x += 1
+            continue
+        bar.append(text, style=theme["accent"] if level == 1 else theme["err"] if level else theme["border"])
+        x += len(text)
+    return bar
+
+
+class _StateSpinner(ProgressColumn):
+    """Spinner column whose frames describe the work: searching, compiling."""
+
+    def __init__(self, state: str) -> None:
+        super().__init__()
+        self.state = state
+        self.cells = len(state_frame(state, still=True))  # an unknown name fails here
+
+    def render(self, task: Task) -> Text:
+        if task.finished:
+            return Text(G["ok"].ljust(self.cells), style="ok")
+        return state_frame(self.state)
+
+
+class _ShapeBar(ProgressColumn):
+    """Progress bar column drawn by one of the shapes in loaders.py.
+
+    A finished bar is drawn once in its settled state and stops moving.
+    """
+
+    def __init__(self, style: str, width: int | None = None) -> None:
+        super().__init__()
+        self.style = style
+        self.width = width
+        bar_frame(style, 0.0, still=True)  # an unknown name fails here, not mid run
+
+    def render(self, task: Task) -> Text:
+        width = self.width or max(10, min(40, env.width - 45))
+        return bar_frame(self.style, (task.percentage or 0) / 100, width, done=task.finished)
 
 
 class _GradientBar(ProgressColumn):
@@ -511,13 +607,19 @@ class _GradientBar(ProgressColumn):
 
 
 @contextmanager
-def status(message: str) -> Iterator[None]:
-    """Cycling gradient spinner while a block runs; a plain line when off."""
+def status(message: str, state: str | None = None) -> Iterator[None]:
+    """Cycling gradient spinner while a block runs; a plain line when off.
+
+    `state` names a spinner from loaders.py whose frames say what kind of work
+    this is ("searching", "compiling", "rate_limited"). The message is still
+    the caller's: the frames add a shape, they do not replace the words.
+    """
+    spinner = _StateSpinner(state) if state else _GradientSpinner()
     if not env.animate:
         err.print(f"{G['pointer']} {message}", style="muted")
         yield
         return
-    prog = Progress(_GradientSpinner(), TextColumn("[fg]{task.description}"),
+    prog = Progress(spinner, TextColumn("[fg]{task.description}"),
                     console=err, transient=True, refresh_per_second=15)
     with prog:
         prog.add_task(message, total=None)
@@ -542,7 +644,13 @@ class _ThinkingLine:
     PULSE = "\u25cb\u25d4\u25d1\u25d5\u25cf\u25d5\u25d1\u25d4" if env.unicode else ".oOo"
 
     def __init__(self, verbs: Sequence[str] = AGENT_VERBS, verb_seconds: float = 4.0,
-                 counter: Any = None, interrupt_hint: str = "esc to interrupt") -> None:
+                 counter: Any = None, interrupt_hint: str = "esc to interrupt",
+                 state: str | None = None) -> None:
+        self.frames: Sequence[str] = self.PULSE
+        self.frame_seconds = 1 / 8
+        if state:
+            self.frames = _loaders().state_frames(state, unicode=env.unicode)
+            self.frame_seconds = _loaders().STATES[state].interval / 1000
         self.start = time.monotonic()
         self.verbs = list(verbs) or list(AGENT_VERBS)
         self.verb_seconds = verb_seconds
@@ -552,7 +660,7 @@ class _ThinkingLine:
     def render(self) -> Text:
         now = time.monotonic()
         elapsed = now - self.start
-        glyph = self.PULSE[int(now * 8) % len(self.PULSE)]
+        glyph = self.frames[int(now / self.frame_seconds) % len(self.frames)]
         verb = self.verbs[int(elapsed / self.verb_seconds) % len(self.verbs)]
 
         line = Text()
@@ -582,14 +690,17 @@ class _ThinkingLine:
 
 @contextmanager
 def thinking(verbs: Sequence[str] = AGENT_VERBS, counter: Any = None,
-             done: str | None = None, interrupt_hint: str = "esc to interrupt") -> Iterator[None]:
+             done: str | None = None, interrupt_hint: str = "esc to interrupt",
+             state: str | None = None) -> Iterator[None]:
     """Agent style wait indicator, for work with no measurable progress.
 
     Use when the tool is waiting on a model, a network call or anything whose
     completion cannot be counted; use `progress` whenever a total exists. On a
     non interactive stderr it prints one line at the start and one at the end,
-    so logs and CI stay readable.
+    so logs and CI stay readable. `state` swaps the pulsing glyph for a state
+    spinner from loaders.py; pass the matching verb in `verbs`.
     """
+    line = _ThinkingLine(verbs, counter=counter, interrupt_hint=interrupt_hint, state=state)
     if not env.animate:
         err.print(f"{G['pointer']} {verbs[0].lower()}", style="muted")
         yield
@@ -599,7 +710,6 @@ def thinking(verbs: Sequence[str] = AGENT_VERBS, counter: Any = None,
 
     from rich.live import Live
 
-    line = _ThinkingLine(verbs, counter=counter, interrupt_hint=interrupt_hint)
     import threading
 
     stop = threading.Event()
@@ -628,16 +738,18 @@ def thinking(verbs: Sequence[str] = AGENT_VERBS, counter: Any = None,
     err.print(f"[ok]{G['ok']}[/] {done or 'done'} [muted]({elapsed:.0f}s)[/]")
 
 
-def progress(description: str = "") -> Progress:
+def progress(description: str = "", style: str | None = None) -> Progress:
     """Progress bar on stderr with a cycling gradient fill.
 
     Disabled (no live region, no output) when animation is off; callers still
-    advance tasks, so the calling code never branches.
+    advance tasks, so the calling code never branches. `style` names a shape
+    from loaders.py ("water", "bricks", "battery"); without it the bar is the
+    identity one, a solid fill with sub cell precision.
     """
     return Progress(
         _GradientSpinner(),
         TextColumn("[fg]{task.description}"),
-        _GradientBar(),
+        _ShapeBar(style) if style else _GradientBar(),
         MofNCompleteColumn(),
         TimeElapsedColumn(),
         TimeRemainingColumn(),

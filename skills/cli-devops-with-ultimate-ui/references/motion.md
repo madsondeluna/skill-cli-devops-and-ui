@@ -76,6 +76,58 @@ gradient at 0.35 turns per second, so the glyph cycles hue while it spins.
 
 Rules: one spinner per screen; glyph in info or accent color; message after it in fg; elapsed in muted after 2 s. When the operation completes the spinner glyph becomes ok or err, never disappears.
 
+### State spinners
+
+A second set, in `assets/spinners.json` under `states` and in the `loaders`
+module of each template, has frames that describe the work instead of only
+saying that something is alive. Use one when a tool moves through phases the
+user can tell apart; keep `dots` when the wait is one undifferentiated step.
+
+| State | Verb | ms | Use |
+|---|---|---|---|
+| `thinking` | Thinking | 200 | model wait, no output yet |
+| `thinking_deeper` | Thinking deeper | 400 | extended reasoning |
+| `planning` | Planning | 100 | building a plan before acting |
+| `searching` | Searching | 100 | index, web or file search |
+| `reading` | Reading | 200 | loading files or pages |
+| `writing` | Writing | 100 | writing files |
+| `streaming` | Streaming | 100 | output arriving in chunks |
+| `reviewing` | Reviewing | 200 | checking a list of items |
+| `finding_the_bug` | Finding the bug | 100 | narrowing a search space |
+| `running_tests` | Running tests | 200 | a test suite |
+| `compiling` | Compiling | 100 | build step |
+| `installing` | Installing | 100 | dependencies |
+| `deploying` | Deploying | 100 | pushing a release |
+| `spinning_up` | Spinning up | 100 | starting a process or a machine |
+| `connecting` | Connecting | 100 | opening a connection |
+| `retrying` | Retrying | 100 | a failed call, again |
+| `rate_limited` | Rate limited | 500 | waiting out a quota |
+| `waiting_for_you` | Waiting for you | 500 | blocked on the user |
+| `handing_off` | Handing off | 100 | passing work to another agent or service |
+| `compacting` | Compacting | 100 | shrinking context or data |
+| `undoing` | Undoing | 100 | rolling back |
+| `random_selection` | Random selection | 100 | drawing a sample |
+
+Rules that differ from the plain spinners:
+
+- Each state keeps its own interval. `waiting_for_you` and `rate_limited` are
+  slow on purpose; the 80 to 100 ms rule above is for the plain set.
+- Every frame of a state has the same cell count, so the message after it
+  never shifts. Reserve that width (one to four cells) in the layout.
+- The verb in the table is a default label. The message stays the caller's:
+  `ui.status("Searching the index", state="searching")`.
+- The whole frame takes one gradient hue, like the identity spinner. A state
+  never brings a colour of its own.
+- Still one spinner per screen, and on completion the frame is replaced by ok
+  or err, never left behind.
+- ASCII fallback is a one cell for one cell transliteration (`to_ascii`), so
+  the layout is the same on a terminal without UTF-8.
+
+Python: `ui.status(msg, state=...)`, `ui.thinking(state=...)`,
+`ui.state_frame(name)`. TypeScript: `stateFrames(name, env.unicode)` from
+`loaders.ts`. Any other stack reads `assets/spinners.json`. Run
+`python scripts/demo_gallery.py --loaders` to see them move.
+
 The Claude Code "thinking" indicator alternates a verb word with a spinner and keeps the elapsed time and token count; that is the pattern for agent waits: `pulse` spinner, a rotating verb from a small list, elapsed time, and a way out ("esc to interrupt").
 
 ## Progress
@@ -83,6 +135,43 @@ The Claude Code "thinking" indicator alternates a verb word with a spinner and k
 Determinate progress needs: total, current, rate (exponential moving average over the last 2 s), ETA (remaining / rate, shown only after 3 s and when stable). Bar width is what remains after the other columns; minimum 10 cells.
 
 Smooth bars use the eighth block characters (U+258F to U+2588) for sub cell precision; ASCII fallback uses `#` and `-`.
+
+### Bar styles
+
+The identity bar (solid fill, eighth block precision) is the default and the
+right answer for most tools. The `loaders` module adds 24 named shapes for a
+tool that wants a bar of its own. The shape decides the characters; the colour
+is always the identity gradient on the bright cells and `border` on the dim
+ones, so a styled bar still belongs to the same family.
+
+| Tier | Styles | Where |
+|---|---|---|
+| sober | `smooth`, `fade`, `water`, `bricks`, `zip`, `lights`, `classic`, `diamonds`, `barcode`, `battery`, `disco`, `volume` | any tool |
+| playful | `snake`, `train`, `domino`, `mow`, `fuse`, `almost`, `chomp`, `rally`, `decode`, `fish`, `bowling`, `popcorn` | only when the user asks for one by name |
+
+Rules:
+
+- One style per tool, chosen once. A different bar on every command is the
+  inconsistency this skill exists to remove.
+- Playful styles draw a character, a scene or a sentence (`almost`, `decode`,
+  `fuse` and `bowling` print words). Never pick one unprompted, and never for
+  a tool that runs in front of other people's pipelines.
+- The numbers stay: counts, elapsed and ETA sit beside any style. A shape is
+  not a substitute for the percentage.
+- Width: a frame is always exactly the width asked, minimum 10 cells. The two
+  sentence styles read best at 26.
+- At completion the bar is drawn once in its settled state and freezes, like
+  the identity bar. The ending frames some shapes have (`after` in
+  `bar_cells`) are for a caller that owns its own render loop.
+- Off a TTY and in CI nothing changes: no bar at all, whatever the style.
+
+Python: `ui.progress(style="water")`, or `ui.bar_frame(style, fraction)` for a
+single frame. TypeScript: `barCells(style, fraction, width, tick, after,
+env.unicode)` from `loaders.ts`, painted with `sampleGradient`. The two modules
+produce identical frames.
+
+The shapes and the state frames are adapted from cli-kit by Ben Gordon (MIT);
+`LICENSE-cli-kit.txt` sits next to each `loaders` module and is copied with it.
 
 Never show 100 percent before the work is actually finished, and never show an ETA that goes up more than once; if the estimate jumps, hide it for a second rather than flash a wrong number.
 
