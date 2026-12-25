@@ -47,6 +47,137 @@
     "fps": 15,
     "reveal_ms": 1200
   },
+  "palettes": {
+    "_comment": "Identity colour sets. A palette sets the gradient and accent, accent2 and teal; fg, muted, dim, border, bg and the status roles ok, warn, err, info never change. aurora repeats the top level dark, light and gradient blocks. Each role list is accent, accent2, teal.",
+    "aurora": {
+      "note": "teal, blue, violet; the default",
+      "gradient_dark": ["#3DDBC7", "#38BDF8", "#5B9CFF", "#8B7BFF", "#C084FC"],
+      "gradient_light": ["#0F766E", "#0284C7", "#2358D6", "#5B3FD1", "#8A3FC4"],
+      "gradient_256": ["80", "75", "111", "141"],
+      "dark": {"accent": "#6FA3FF", "accent2": "#B49CFF", "teal": "#3DDBC7"},
+      "light": {"accent": "#2358D6", "accent2": "#6B33D6", "teal": "#0F7A6E"},
+      "c256": {"accent": "75", "accent2": "141", "teal": "80"},
+      "c16": {"accent": "blue", "accent2": "magenta", "teal": "cyan"}
+    },
+    "cobalt": {
+      "note": "deep blue on one hue",
+      "gradient_dark": ["#A9BCFF", "#7F9BFF", "#5C7CF5", "#4A63E0", "#6C86FA"],
+      "gradient_light": ["#3F56C0", "#2E4BC6", "#2440B0", "#1D3596", "#2E4BC6"],
+      "gradient_256": ["147", "105", "69", "62"],
+      "dark": {"accent": "#7F9BFF", "accent2": "#A9BCFF", "teal": "#7CD0F5"},
+      "light": {"accent": "#465DCB", "accent2": "#5363A9", "teal": "#006F96"},
+      "c256": {"accent": "105", "accent2": "147", "teal": "117"},
+      "c16": {"accent": "blue", "accent2": "bright_blue", "teal": "cyan"}
+    },
+    "glacier": {
+      "note": "ice to sky blue",
+      "gradient_dark": ["#D5F5FB", "#A8E6F8", "#7DD0FA", "#62AEF7", "#5E8DF2"],
+      "gradient_light": ["#63858C", "#428A9D", "#188AB7", "#2283D4", "#477BEF"],
+      "gradient_256": ["195", "153", "117", "75"],
+      "dark": {"accent": "#7DC8FA", "accent2": "#A9B8FB", "teal": "#C6F1F8"},
+      "light": {"accent": "#006DA1", "accent2": "#5561A7", "teal": "#3F6D74"},
+      "c256": {"accent": "117", "accent2": "147", "teal": "195"},
+      "c16": {"accent": "cyan", "accent2": "blue", "teal": "bright_cyan"}
+    },
+    "lagoon": {
+      "note": "lime, emerald, cyan",
+      "gradient_dark": ["#B5E853", "#5EE08A", "#2DD4BF", "#22D3EE", "#4FB8F5"],
+      "gradient_light": ["#5B8E00", "#009434", "#00917C", "#008CAA", "#0088CB"],
+      "gradient_256": ["149", "78", "43", "45"],
+      "dark": {"accent": "#34D5C0", "accent2": "#7CCBFA", "teal": "#B5E853"},
+      "light": {"accent": "#007462", "accent2": "#006D9E", "teal": "#447300"},
+      "c256": {"accent": "79", "accent2": "117", "teal": "149"},
+      "c16": {"accent": "cyan", "accent2": "blue", "teal": "green"}
+    },
+    "moss": {
+      "note": "sand, olive, sage",
+      "gradient_dark": ["#EAD9A0", "#C8CF7C", "#98BE6E", "#66AB80", "#55A09A"],
+      "gradient_light": ["#927F3F", "#80861C", "#638C2D", "#3D9060", "#308E88"],
+      "gradient_256": ["187", "186", "107", "72"],
+      "dark": {"accent": "#9CC872", "accent2": "#E7D49A", "teal": "#63B3A4"},
+      "light": {"accent": "#457300", "accent2": "#796520", "teal": "#007364"},
+      "c256": {"accent": "149", "accent2": "186", "teal": "73"},
+      "c16": {"accent": "green", "accent2": "yellow", "teal": "cyan"}
+    },
+    "ember": {
+      "note": "amber, orange, rose",
+      "gradient_dark": ["#FFD166", "#FFB259", "#FF8F5E", "#FF7285", "#F47FC0"],
+      "gradient_light": ["#A97700", "#C06C00", "#D65914", "#E64362", "#D34F9D"],
+      "gradient_256": ["221", "215", "209", "204"],
+      "dark": {"accent": "#FFA869", "accent2": "#F78FB3", "teal": "#FFD98A"},
+      "light": {"accent": "#A84C00", "accent2": "#AE3F6C", "teal": "#886000"},
+      "c256": {"accent": "215", "accent2": "211", "teal": "222"},
+      "c16": {"accent": "yellow", "accent2": "magenta", "teal": "bright_yellow"}
+    },
+    "dusk": {
+      "note": "indigo, violet, pink",
+      "gradient_dark": ["#7F8CFA", "#A78BFA", "#C686FB", "#E77CF2", "#F57DB8"],
+      "gradient_light": ["#6A74F1", "#8E6AE8", "#A95DE3", "#C74AD5", "#D64E96"],
+      "gradient_256": ["105", "141", "177", "212"],
+      "dark": {"accent": "#A993FB", "accent2": "#F09BEA", "teal": "#8FA2FF"},
+      "light": {"accent": "#7152C4", "accent2": "#9E429A", "teal": "#4F5DC2"},
+      "c256": {"accent": "141", "accent2": "212", "teal": "111"},
+      "c16": {"accent": "magenta", "accent2": "bright_magenta", "teal": "blue"}
+    },
+    "orchid": {
+      "note": "pastel pink, lilac, sky, mint",
+      "gradient_dark": ["#F9A8D4", "#DDB5FB", "#B4B9FC", "#9CCBFB", "#A5EFE2"],
+      "gradient_light": ["#BA6495", "#9A6EB9", "#767AC2", "#4F83B6", "#348E81"],
+      "gradient_256": ["218", "183", "147", "153"],
+      "dark": {"accent": "#D3B3FC", "accent2": "#F9A8D4", "teal": "#A5EFE2"},
+      "light": {"accent": "#7A56A3", "accent2": "#9D497A", "teal": "#0B7367"},
+      "c256": {"accent": "183", "accent2": "218", "teal": "158"},
+      "c16": {"accent": "magenta", "accent2": "bright_magenta", "teal": "cyan"}
+    },
+    "bloom": {
+      "note": "pink to rose",
+      "gradient_dark": ["#FFC7DF", "#FFA3CA", "#FF82B0", "#F56C95", "#E877C6"],
+      "gradient_light": ["#A96F89", "#C25F8D", "#D94D87", "#E3447B", "#CF4FAC"],
+      "gradient_256": ["224", "218", "211", "204"],
+      "dark": {"accent": "#FF94C0", "accent2": "#EDA6EA", "teal": "#FFC7DF"},
+      "light": {"accent": "#AE3B71", "accent2": "#954A94", "teal": "#8D556F"},
+      "c256": {"accent": "211", "accent2": "218", "teal": "224"},
+      "c16": {"accent": "magenta", "accent2": "bright_magenta", "teal": "white"}
+    },
+    "graphite": {
+      "note": "greys, no hue",
+      "gradient_dark": ["#F1F4F8", "#CDD5E0", "#9AA6B8", "#748196", "#9AA6B8"],
+      "gradient_light": ["#858D99", "#6F7987", "#566170", "#434D5B", "#566170"],
+      "gradient_256": ["255", "188", "248", "102"],
+      "dark": {"accent": "#CDD5E0", "accent2": "#9AA6B8", "teal": "#E4E9F0"},
+      "light": {"accent": "#606873", "accent2": "#5B677A", "teal": "#62676E"},
+      "c256": {"accent": "188", "accent2": "248", "teal": "255"},
+      "c16": {"accent": "white", "accent2": "bright_black", "teal": "bright_white"}
+    }
+  },
+  "combinations": {
+    "_comment": "Recipes that read well together: one palette, one bar style, one state spinner, one text effect. A tool picks one row and keeps it on every command.",
+    "recipes": [
+      {"name": "default", "palette": "aurora", "bar": "smooth", "state": "planning", "effect": "typewriter", "for": "any tool"},
+      {"name": "infra", "palette": "cobalt", "bar": "eighths", "state": "connecting", "effect": "slide", "for": "deploy, cloud and network tools"},
+      {"name": "data", "palette": "glacier", "bar": "water", "state": "streaming", "effect": "fade", "for": "downloads, ETL and backups"},
+      {"name": "build", "palette": "lagoon", "bar": "bricks", "state": "compiling", "effect": "unfold", "for": "compilers, bundlers and test runners"},
+      {"name": "science", "palette": "moss", "bar": "shade", "state": "reading", "effect": "fade", "for": "analysis pipelines and lab tools"},
+      {"name": "release", "palette": "ember", "bar": "fade", "state": "deploying", "effect": "highlight", "for": "release and publishing tools"},
+      {"name": "agent", "palette": "dusk", "bar": "dots", "state": "thinking", "effect": "decode", "for": "agent front ends and chat tools"},
+      {"name": "notes", "palette": "orchid", "bar": "tiles", "state": "writing", "effect": "typewriter", "for": "writing, notes and personal tools"},
+      {"name": "media", "palette": "bloom", "bar": "pies", "state": "searching", "effect": "wave", "for": "music, media and catalogue tools"},
+      {"name": "ops", "palette": "graphite", "bar": "classic", "state": "spinning_up", "effect": "slide", "for": "CI helpers, servers and tools read in logs"}
+    ],
+    "pairs": {
+      "_comment": "Second voice: a palette that may tint one separate element (a banner, a meter) beside the main one. Neighbours on the hue wheel, or graphite with anything.",
+      "aurora": ["cobalt", "glacier", "dusk"],
+      "cobalt": ["glacier", "aurora", "graphite"],
+      "glacier": ["cobalt", "lagoon", "aurora"],
+      "lagoon": ["moss", "glacier"],
+      "moss": ["lagoon", "ember"],
+      "ember": ["bloom", "moss"],
+      "dusk": ["orchid", "bloom", "aurora"],
+      "orchid": ["dusk", "bloom", "glacier"],
+      "bloom": ["ember", "orchid", "dusk"],
+      "graphite": ["aurora", "cobalt", "glacier", "lagoon", "moss", "ember", "dusk", "orchid", "bloom"]
+    }
+  },
   "glyphs": {
     "ok":      {"unicode": "\u2713", "ascii": "ok"},
     "err":     {"unicode": "\u2717", "ascii": "x"},

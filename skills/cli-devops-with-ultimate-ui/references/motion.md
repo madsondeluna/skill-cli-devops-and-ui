@@ -139,22 +139,30 @@ Smooth bars use the eighth block characters (U+258F to U+2588) for sub cell prec
 ### Bar styles
 
 The identity bar (solid fill, eighth block precision) is the default and the
-right answer for most tools. The `loaders` module adds 24 named shapes for a
+right answer for most tools. The `loaders` module adds 46 named shapes for a
 tool that wants a bar of its own. The shape decides the characters; the colour
 is always the identity gradient on the bright cells and `border` on the dim
-ones, so a styled bar still belongs to the same family.
+ones, so a styled bar still belongs to the same family and follows the
+palette in use (`palette.md`). The animals also mark a few cells `ok`, `warn`,
+`err` or `info`.
 
 | Tier | Styles | Where |
 |---|---|---|
 | sober | `smooth`, `fade`, `water`, `bricks`, `zip`, `lights`, `classic`, `diamonds`, `barcode`, `battery`, `disco`, `volume` | any tool |
+| ramps | `eighths`, `arrow`, `pies`, `shade`, `tiles`, `bubbles`, `braille`, `lines`, `sparks`, `rise`, `dots`, `sticks` | any tool |
 | playful | `snake`, `train`, `domino`, `mow`, `fuse`, `almost`, `chomp`, `rally`, `decode`, `fish`, `bowling`, `popcorn` | only when the user asks for one by name |
+| zoo | `bunny`, `worm`, `frog`, `lizard`, `spider`, `ducks`, `snail`, `bat`, `mouse`, `crab` | only when the user asks for one by name |
+
+A ramp is a string in the form tqdm takes for `ascii=`: first character empty,
+last one full, the ones between are the steps of the leading edge.
+`RAMP_CHARS[name]` holds it.
 
 Rules:
 
 - One style per tool, chosen once. A different bar on every command is the
   inconsistency this skill exists to remove.
-- Playful styles draw a character, a scene or a sentence (`almost`, `decode`,
-  `fuse` and `bowling` print words). Never pick one unprompted, and never for
+- Playful and zoo styles draw a character, a scene or a sentence (`almost`,
+  `decode`, `fuse` and `bowling` print words). Never pick one unprompted, and never for
   a tool that runs in front of other people's pipelines.
 - The numbers stay: counts, elapsed and ETA sit beside any style. A shape is
   not a substitute for the percentage.
@@ -170,8 +178,36 @@ single frame. TypeScript: `barCells(style, fraction, width, tick, after,
 env.unicode)` from `loaders.ts`, painted with `sampleGradient`. The two modules
 produce identical frames.
 
-The shapes and the state frames are adapted from cli-kit by Ben Gordon (MIT);
-`LICENSE-cli-kit.txt` sits next to each `loaders` module and is copied with it.
+### Two-line states
+
+Ten loading states that are two rows of 22 cells in braille: `jinglebells`,
+`sleigh`, `toytrain`, `trees`, `candycane`, `snowfall`, `slinky`, `reindeer`,
+`fidget`, `presents`. Same arguments as a bar, fixed width. A Rich `Progress`
+row is one line tall, so they go in a live region of the caller:
+`ui.toy_frame(name, fraction)` in Python, `toyRows(name, fraction, tick, after,
+env.unicode)` in TypeScript. Same rule as the playful tier: only when the user
+asks for one by name. The ASCII fallback keeps the outline only.
+
+### Text effects
+
+Twelve ways to print one line: `typewriter`, `flip`, `decode`, `slide`,
+`unfold`, `squeeze`, `wave`, `fade`, `highlight`, `shuffle`, `glitch`, `rain`.
+`ui.reveal(text, effect="typewriter")` plays the effect on stderr and leaves
+the plain text; `effectCells(name, text, seconds)` returns the pieces in
+TypeScript. Rules:
+
+- One effect per run, on the headline or the result line. Never on an error,
+  a prompt, or a line the user is waiting to read.
+- An effect lasts between 0.9 and 2.7 seconds on a line of 21 characters.
+  Keep the text under 40 characters.
+- Text takes `fg`, `muted` and `dim` on the way in, never the gradient.
+  `glitch` uses `err` and `info`; `highlight` uses reverse video.
+- With animation off (pipe, CI, `NO_COLOR`, `TERM=dumb`) the text is printed
+  once, plain.
+
+The shapes, the state frames, the two-line states and the effects are adapted
+from cli-kit by Ben Gordon (MIT); `LICENSE-cli-kit.txt` sits next to each
+`loaders` module and is copied with it.
 
 Never show 100 percent before the work is actually finished, and never show an ETA that goes up more than once; if the estimate jumps, hide it for a second rather than flash a wrong number.
 

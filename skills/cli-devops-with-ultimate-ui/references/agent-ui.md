@@ -84,6 +84,29 @@ The most important UI in an agent tool. It interrupts the stream, so it must be 
 
 Rules: the exact command or file path is shown verbatim, in a monospace panel, never paraphrased; the default is the safest option; Esc denies; "always allow" options are scoped and visible in a settings command; a denial returns focus to the input with the denial recorded in the transcript. Never auto approve silently, never time out into approval.
 
+## Pictures for agent screens
+
+`assets/templates/python/cards.py` and `assets/templates/typescript/cards.ts`
+are optional pure modules. Each function takes the state and returns rows of
+`(text, role)`; `ui.picture(rows)` renders them. They read no key and run no
+command: the caller owns the loop, the keys and the decision.
+
+| Function | Shows |
+|---|---|
+| `pick_rows(items, at, query, title)` | a list with a filter line and one chosen row |
+| `steps_rows(items, tick)` | a checklist of commands: done, running, failed, to do, with time per step |
+| `allow_rows(who, what, detail, at)` | the permission card: who wants to do what, the command verbatim, three choices |
+| `ask_rows(question, options, at, text)` | a question card with choices and a free text row |
+| `meter_rows(percent=, resets=, steps=)` or `meter_rows(cost=, tokens=)` | usage in big digits: `ok` to 50 percent, `warn` above, `err` above 80 |
+| `compact_rows(lines, summary, progress)` | the context bar and a session pressed into one line |
+| `waves_rows(progress, tick, after)` | a download as rising water |
+| `border_rows(progress, lines=)` | a box whose edge is the progress bar |
+
+The chosen row is marked by a pointer in `accent` and bold `fg`, never by a
+filled background. The rules of the permission prompt above apply to
+`allow_rows`: the safest choice first in the list the caller passes, Esc
+denies, no timeout into approval. The numbers of the meter are the caller's.
+
 ## Thinking and waiting states
 
 While the model works, show a live line that gives three facts: something is happening, how long it has been, how to stop it.

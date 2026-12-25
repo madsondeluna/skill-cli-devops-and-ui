@@ -7,7 +7,7 @@ CLAUDE_SKILLS := $(HOME)/.claude/skills
 INSTALLED     := $(CLAUDE_SKILLS)/$(NAME)
 CODEX_SKILLS  := $(HOME)/.agents/skills
 
-.PHONY: help test audit refs style check example demo demo-loaders previews palette package install install-codex install-gemini install-all uninstall verify-install clean
+.PHONY: help test audit refs style check example demo demo-loaders demo-palettes demo-cards previews palette palettes package install install-codex install-gemini install-all uninstall verify-install clean
 
 help:
 	@echo "test     run the template unit tests"
@@ -16,9 +16,12 @@ help:
 	@echo "check    test, audit, style and refs, the way CI runs them"
 	@echo "example  build examples/pseq in a temp venv, run its tests and the harness"
 	@echo "demo     render the component gallery in this terminal"
-	@echo "demo-loaders  show every bar style and state spinner, moving"
-	@echo "previews render the README GIFs under docs/loaders (needs Pillow, macOS fonts)"
+	@echo "demo-loaders   show every bar style, state spinner and two-line state, moving"
+	@echo "demo-palettes  show the ten palettes side by side"
+	@echo "demo-cards     show the eight pictures"
+	@echo "previews render the README images under docs (needs Pillow, macOS fonts)"
 	@echo "palette  print the palette and its WCAG contrast table"
+	@echo "palettes print the ten palettes with their contrast"
 	@echo "package  build dist/cli-devops-with-ultimate-ui.skill for upload to Claude"
 	@echo "install  copy the skill into ~/.claude/skills for Claude Code"
 	@echo "install-codex   copy it into ~/.agents/skills for Codex"
@@ -29,7 +32,7 @@ help:
 	@echo "clean    remove build artifacts and caches"
 
 test:
-	cd $(SKILL)/assets/templates/python && $(PY) -m unittest -v test_ui test_loaders
+	cd $(SKILL)/assets/templates/python && $(PY) -m unittest -v test_ui test_loaders test_cards
 
 audit:
 	cd $(SKILL) && $(PY) scripts/check_cli.py --timeout 30 -- $(PY) scripts/demo_gallery.py
@@ -69,11 +72,20 @@ demo:
 demo-loaders:
 	cd $(SKILL) && $(PY) scripts/demo_gallery.py --loaders
 
+demo-palettes:
+	cd $(SKILL) && $(PY) scripts/demo_gallery.py --palettes
+
+demo-cards:
+	cd $(SKILL) && $(PY) scripts/demo_gallery.py --cards
+
 previews:
 	$(PY) docs/render_previews.py
 
 palette:
 	cd $(SKILL) && $(PY) scripts/palette.py --contrast
+
+palettes:
+	cd $(SKILL) && $(PY) scripts/palette.py --palettes
 
 package: clean
 	# zip updates an existing archive instead of replacing it, so a stale entry

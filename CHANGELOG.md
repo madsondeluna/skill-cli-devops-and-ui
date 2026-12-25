@@ -3,6 +3,37 @@
 Notable changes are documented here. The format follows Keep a Changelog and
 versions follow semantic versioning.
 
+## [1.2.0] - 2026-12-25
+
+### Added
+
+- Ten palettes: `aurora` (default), `cobalt`, `glacier`, `lagoon`, `moss`,
+  `ember`, `dusk`, `orchid`, `bloom`, `graphite`. A palette sets the gradient
+  and the `accent`, `accent2` and `teal` roles; text, border and status roles
+  are fixed. `ui.use_palette()`, `usePalette()`, `{TOOL}_PALETTE`, and a
+  `palette=` argument on the frame functions. `palettes` and `combinations`
+  blocks in `assets/theme.json`.
+- Ten recipes (palette, bar style, state spinner, text effect) and the
+  palette pairs for a second voice, in `references/palette.md` and the README.
+- `loaders`: 12 ramp bar styles in the form tqdm takes, 10 animal bar styles,
+  10 two-line states (`toy_rows`, `ui.toy_frame`) and 12 text effects
+  (`effect_cells`, `effect_seconds`, `ui.effect_frame`, `ui.reveal`). Levels
+  `OK`, `WARN` and `INFO` beside `BRIGHT`, `DIM` and `ALERT`.
+- `cards.py` and `cards.ts`: 8 pictures returned as rows of text and role
+  (pick list, checklist, permission card, question card, usage meter, context
+  compaction, water, border bar), rendered by `ui.picture()`.
+- `ui.window_title()`.
+- `demo_gallery.py --palettes`, `--cards` and `--palette NAME`;
+  `palette.py --palettes` and `--palette NAME`; `make demo-palettes`,
+  `make demo-cards`, `make palettes`.
+- README previews of every new element, the palette sheets and the recipes.
+
+### Changed
+
+- The `stars` ramp of cli-kit ships as `sparks`, with four pointed marks.
+- The ASCII fallback maps braille by dot count.
+- The catalogue GIF shows four tiers of bar styles.
+
 ## [1.1.0] - 2026-12-23
 
 ### Added

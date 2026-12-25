@@ -21,8 +21,20 @@ to regenerate the theme object from `assets/theme.json`.
 no terminal access): `barCells` returns one frame of a named bar shape as
 `[text, level]` pieces and `stateFrames` returns the frames of a state spinner.
 Paint the bright pieces with `sampleGradient` from `theme.ts` and the dim ones
-with the `border` role. Copy `LICENSE-cli-kit.txt` with it. The catalogue and
-the rules for choosing are in `motion.md`.
+with the `border` role; pieces marked `ok`, `warn`, `info` or `alert` take
+that status role. `toyRows` returns the two rows of a two-line state, and
+`effectCells` the pieces of a text effect at a moment in time. Copy
+`LICENSE-cli-kit.txt` with it. The catalogue and the rules for choosing are in
+`motion.md`.
+
+`assets/templates/typescript/cards.ts` is optional and pure as well: `pickRows`,
+`stepsRows`, `allowRows`, `askRows`, `meterRows`, `compactRows`, `wavesRows`
+and `borderRows` return rows of `[text, role]`, where a role is a theme role,
+`strong` or `gradient`. See `agent-ui.md`.
+
+`theme.ts` carries the ten palettes: `usePalette("cobalt")` at startup or
+`TOOL_PALETTE` in the environment; `theme(name)` and `gradientStops(name)`
+read another palette for one element. See `palette.md`.
 
 Notes on the ecosystem as of 2026:
 

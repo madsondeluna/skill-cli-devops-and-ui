@@ -4,6 +4,8 @@
 Usage:
   python scripts/palette.py                # swatches in the current terminal
   python scripts/palette.py --contrast     # WCAG table for dark and light sets
+  python scripts/palette.py --palettes     # the ten palettes: stops, identity roles, contrast
+  python scripts/palette.py --palette dusk --rich   # any export below, in another palette
   python scripts/palette.py --rich         # Python dict for rich.theme.Theme
   python scripts/palette.py --ink          # TypeScript object for Ink / chalk
   python scripts/palette.py --gradient N   # N interpolated stops (OKLCH), dark set
@@ -50,6 +52,41 @@ def swatches(t: dict) -> None:
     print("gradient (light):", " ".join(t["gradient"]["aurora_light"]))
 
 
+def with_palette(t: dict, name: str) -> dict:
+    """The theme with the identity roles and the gradient of one palette."""
+    p = t["palettes"][name]
+    out = dict(t)
+    for mode in ("dark", "light", "c256", "c16"):
+        out[mode] = {**t[mode], **p[mode]}
+    out["gradient"] = {**t["gradient"], "aurora_dark": p["gradient_dark"], "aurora_light": p["gradient_light"],
+                       "c256": p["gradient_256"]}
+    return out
+
+
+def palettes_table(t: dict) -> None:
+    """Every palette: stops, identity roles, and the lowest WCAG contrast of each.
+
+    Roles are text, so the bar is 4.5. Gradient stops are decoration, so 3.
+    """
+    truecolor = os.environ.get("COLORTERM") in ("truecolor", "24bit") and "NO_COLOR" not in os.environ
+
+    def block(h: str) -> str:
+        r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
+        return f"\x1b[48;2;{r};{g};{b}m  \x1b[0m" if truecolor else ""
+
+    dark_bg, light_bg = t["dark"]["bg_panel"], t["light"]["bg_panel"]
+    print(f"{'palette':9} {'roles dark':>10} {'roles light':>11} {'stops dark':>10} {'stops light':>11}  gradient (dark)")
+    for name, p in t["palettes"].items():
+        if name.startswith("_"):
+            continue
+        rd = min(min(contrast(c, "#000000"), contrast(c, dark_bg)) for c in p["dark"].values())
+        rl = min(min(contrast(c, "#FFFFFF"), contrast(c, light_bg)) for c in p["light"].values())
+        gd = min(contrast(c, dark_bg) for c in p["gradient_dark"])
+        gl = min(contrast(c, light_bg) for c in p["gradient_light"])
+        strip = "".join(block(c) for c in p["gradient_dark"])
+        print(f"{name:9} {rd:10.1f} {rl:11.1f} {gd:10.1f} {gl:11.1f}  {strip}{' ' if strip else ''}{' '.join(p['gradient_dark'])}")
+
+
 def contrast_table(t: dict) -> None:
     print(f"{'role':10} {'dark/#000':>10} {'dark/panel':>11} {'light/#FFF':>11} {'light/panel':>12}")
     for role in t["dark"]:
@@ -86,7 +123,7 @@ def emit_ink(t: dict) -> None:
 
 def emit_gradient(t: dict, n: int) -> None:
     import ui  # type: ignore  # template module, OKLCH sampler
-    stops = t["gradient"]["aurora_dark"]
+    stops = t["gradient"]["aurora_dark"]  # the palette chosen with --palette, aurora by default
     for i in range(n):
         print(ui._sample(i / n * 0.6, stops))
 
@@ -97,9 +134,18 @@ def main() -> int:
     ap.add_argument("--rich", action="store_true")
     ap.add_argument("--ink", action="store_true")
     ap.add_argument("--gradient", type=int, metavar="N")
+    ap.add_argument("--palettes", action="store_true")
+    ap.add_argument("--palette", default="aurora", metavar="NAME")
     a = ap.parse_args()
     t = load()
-    if a.contrast:
+    if a.palette not in t["palettes"] or a.palette.startswith("_"):
+        names = ", ".join(k for k in t["palettes"] if not k.startswith("_"))
+        print(f"error: no palette named {a.palette!r}; valid names: {names}", file=sys.stderr)
+        return 2
+    t = with_palette(t, a.palette)
+    if a.palettes:
+        palettes_table(t)
+    elif a.contrast:
         contrast_table(t)
     elif a.rich:
         emit_rich(t)

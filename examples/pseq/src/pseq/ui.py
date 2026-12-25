@@ -15,6 +15,11 @@ Public surface:
     thinking()                  agent wait: pulsing glyph, rotating verb, elapsed, escape hint
     progress()                  progress bar with a cycling gradient fill; style= picks a shape
     bar_frame(), state_frame()  one tinted frame of a shape or a state, to place yourself
+    toy_frame()                 one tinted frame of a two-line loading state
+    reveal(), effect_frame()    print one line with a text effect, or one frame of it
+    picture(rows)               rows from cards.py as one renderable in the active palette
+    use_palette(name)           switch the identity colours: PALETTES lists the ten sets
+    window_title(text)          progress in the title of the window or tab
     panel()                     rounded panel, the default block grouping
     select()                    launcher: filterable list, arrows, keybinding footer
     keybar()                    persistent footer of key hints
@@ -135,22 +140,82 @@ GRADIENT_DARK = ["#3DDBC7", "#38BDF8", "#5B9CFF", "#8B7BFF", "#C084FC"]
 GRADIENT_LIGHT = ["#0F766E", "#0284C7", "#2358D6", "#5B3FD1", "#8A3FC4"]
 GRADIENT_256 = ["color(80)", "color(75)", "color(111)", "color(141)"]
 
+# Palettes: the identity colours a tool can wear. A palette sets the gradient
+# and the three identity roles (accent, accent2, teal). Text, borders and the
+# status roles (ok, warn, err, info) are the same in every palette, so meaning
+# never moves with the look. Each row: gradient on dark, gradient on light,
+# gradient in 256 colours, then accent, accent2 and teal for dark, light, 256
+# and 16 colours. Values and contrast are in references/palette.md.
+_PALETTE_ROWS: dict[str, tuple] = {
+    "aurora": (GRADIENT_DARK, GRADIENT_LIGHT, (80, 75, 111, 141),
+               ("#6FA3FF", "#B49CFF", "#3DDBC7"), ("#2358D6", "#6B33D6", "#0F7A6E"),
+               (75, 141, 80), ("blue", "magenta", "cyan")),
+    "cobalt": (["#A9BCFF", "#7F9BFF", "#5C7CF5", "#4A63E0", "#6C86FA"],
+               ["#3F56C0", "#2E4BC6", "#2440B0", "#1D3596", "#2E4BC6"], (147, 105, 69, 62),
+               ("#7F9BFF", "#A9BCFF", "#7CD0F5"), ("#465DCB", "#5363A9", "#006F96"),
+               (105, 147, 117), ("blue", "bright_blue", "cyan")),
+    "glacier": (["#D5F5FB", "#A8E6F8", "#7DD0FA", "#62AEF7", "#5E8DF2"],
+                ["#63858C", "#428A9D", "#188AB7", "#2283D4", "#477BEF"], (195, 153, 117, 75),
+                ("#7DC8FA", "#A9B8FB", "#C6F1F8"), ("#006DA1", "#5561A7", "#3F6D74"),
+                (117, 147, 195), ("cyan", "blue", "bright_cyan")),
+    "lagoon": (["#B5E853", "#5EE08A", "#2DD4BF", "#22D3EE", "#4FB8F5"],
+               ["#5B8E00", "#009434", "#00917C", "#008CAA", "#0088CB"], (149, 78, 43, 45),
+               ("#34D5C0", "#7CCBFA", "#B5E853"), ("#007462", "#006D9E", "#447300"),
+               (79, 117, 149), ("cyan", "blue", "green")),
+    "moss": (["#EAD9A0", "#C8CF7C", "#98BE6E", "#66AB80", "#55A09A"],
+             ["#927F3F", "#80861C", "#638C2D", "#3D9060", "#308E88"], (187, 186, 107, 72),
+             ("#9CC872", "#E7D49A", "#63B3A4"), ("#457300", "#796520", "#007364"),
+             (149, 186, 73), ("green", "yellow", "cyan")),
+    "ember": (["#FFD166", "#FFB259", "#FF8F5E", "#FF7285", "#F47FC0"],
+              ["#A97700", "#C06C00", "#D65914", "#E64362", "#D34F9D"], (221, 215, 209, 204),
+              ("#FFA869", "#F78FB3", "#FFD98A"), ("#A84C00", "#AE3F6C", "#886000"),
+              (215, 211, 222), ("yellow", "magenta", "bright_yellow")),
+    "dusk": (["#7F8CFA", "#A78BFA", "#C686FB", "#E77CF2", "#F57DB8"],
+             ["#6A74F1", "#8E6AE8", "#A95DE3", "#C74AD5", "#D64E96"], (105, 141, 177, 212),
+             ("#A993FB", "#F09BEA", "#8FA2FF"), ("#7152C4", "#9E429A", "#4F5DC2"),
+             (141, 212, 111), ("magenta", "bright_magenta", "blue")),
+    "orchid": (["#F9A8D4", "#DDB5FB", "#B4B9FC", "#9CCBFB", "#A5EFE2"],
+               ["#BA6495", "#9A6EB9", "#767AC2", "#4F83B6", "#348E81"], (218, 183, 147, 153),
+               ("#D3B3FC", "#F9A8D4", "#A5EFE2"), ("#7A56A3", "#9D497A", "#0B7367"),
+               (183, 218, 158), ("magenta", "bright_magenta", "cyan")),
+    "bloom": (["#FFC7DF", "#FFA3CA", "#FF82B0", "#F56C95", "#E877C6"],
+              ["#A96F89", "#C25F8D", "#D94D87", "#E3447B", "#CF4FAC"], (224, 218, 211, 204),
+              ("#FF94C0", "#EDA6EA", "#FFC7DF"), ("#AE3B71", "#954A94", "#8D556F"),
+              (211, 218, 224), ("magenta", "bright_magenta", "white")),
+    "graphite": (["#F1F4F8", "#CDD5E0", "#9AA6B8", "#748196", "#9AA6B8"],
+                 ["#858D99", "#6F7987", "#566170", "#434D5B", "#566170"], (255, 188, 248, 102),
+                 ("#CDD5E0", "#9AA6B8", "#E4E9F0"), ("#606873", "#5B677A", "#62676E"),
+                 (188, 248, 255), ("white", "bright_black", "bright_white")),
+}
+_IDENTITY = ("accent", "accent2", "teal")
+PALETTES = tuple(_PALETTE_ROWS)
+PALETTE = os.environ.get(f"{TOOL}_PALETTE", "aurora")
+if PALETTE not in _PALETTE_ROWS:
+    PALETTE = "aurora"
 
-def _roles() -> dict[str, str]:
+
+def _roles(palette: str | None = None) -> dict[str, str]:
+    row = _PALETTE_ROWS[palette or PALETTE]
     if env.depth >= 16_777_216:
-        return _LIGHT if env.light_bg else _DARK
-    if env.depth >= 256:
-        return _C256
-    return _C16
+        base, values = (_LIGHT, row[4]) if env.light_bg else (_DARK, row[3])
+    elif env.depth >= 256:
+        base, values = _C256, tuple(f"color({n})" for n in row[5])
+    else:
+        base, values = _C16, row[6]
+    return {**base, **dict(zip(_IDENTITY, values))}
+
+
+def _styles(roles: dict[str, str]) -> Theme:
+    return Theme({k: v for k, v in roles.items()} | {
+        "ok": f"bold {roles['ok']}", "err": f"bold {roles['err']}",
+        "warn": f"bold {roles['warn']}", "accent": f"bold {roles['accent']}",
+        "progress.percentage": roles["muted"], "progress.remaining": roles["muted"],
+        "bar.complete": roles["accent"], "bar.finished": roles["ok"], "bar.pulse": roles["accent2"],
+    })
 
 
 theme = _roles()
-_rich_theme = Theme({k: v for k, v in theme.items()} | {
-    "ok": f"bold {theme['ok']}", "err": f"bold {theme['err']}",
-    "warn": f"bold {theme['warn']}", "accent": f"bold {theme['accent']}",
-    "progress.percentage": theme["muted"], "progress.remaining": theme["muted"],
-    "bar.complete": theme["accent"], "bar.finished": theme["ok"], "bar.pulse": theme["accent2"],
-})
+_rich_theme = _styles(theme)
 
 _common = dict(theme=_rich_theme, emoji=False, highlight=False, width=env.width,
                legacy_windows=False)
@@ -192,6 +257,25 @@ def _console(stream: Any, is_tty: bool) -> Console:
 
 console = _console(sys.stdout, env.stdout_tty)
 err = _console(sys.stderr, env.stderr_tty)
+
+
+def use_palette(name: str) -> None:
+    """Switch the identity colours: the gradient and accent, accent2 and teal.
+
+    Call it once at startup, before anything is printed. The names are in
+    PALETTES; `aurora` is the default, and `TOOL_PALETTE` in the environment
+    picks one without code. The status roles do not change with the palette.
+    """
+    global PALETTE
+    if name not in _PALETTE_ROWS:
+        raise ValueError(f"no palette named {name!r}; valid names: {', '.join(PALETTES)}")
+    PALETTE = name
+    theme.clear()
+    theme.update(_roles())
+    styles = _styles(theme)
+    _common["theme"] = styles
+    for target in (console, err):
+        target.push_theme(styles)
 
 # Glyphs with ASCII fallback.
 G = {
@@ -235,8 +319,18 @@ def _oklab_to_hex(L: float, a: float, b: float) -> str:
     return "#{:02X}{:02X}{:02X}".format(*out)
 
 
-def _stops() -> list[str]:
-    return GRADIENT_LIGHT if env.light_bg else GRADIENT_DARK
+def _stops(palette: str | None = None) -> list[str]:
+    row = _PALETTE_ROWS[palette or PALETTE]
+    return row[1] if env.light_bg else row[0]
+
+
+def _stops_256(palette: str | None = None) -> list[str]:
+    return [f"color({n})" for n in _PALETTE_ROWS[palette or PALETTE][2]]
+
+
+def _role(name: str, palette: str | None = None) -> str:
+    """A role in the active palette, or in a named one for a second voice."""
+    return _roles(palette)[name] if palette else theme[name]
 
 
 def _sample(t: float, stops: Sequence[str]) -> str:
@@ -273,18 +367,22 @@ def _shimmer_at(x: float, centre: float, width: float = 0.16) -> float:
     return math.exp(-(d * d) / (2 * width * width))
 
 
-def gradient_text(s: str, phase: float = 0.0, style: str = "bold") -> Text:
-    """Return `s` with a horizontal gradient; falls back per color depth."""
+def gradient_text(s: str, phase: float = 0.0, style: str = "bold", palette: str | None = None) -> Text:
+    """Return `s` with a horizontal gradient; falls back per color depth.
+
+    `palette` names a second palette for this one piece, for the pairs listed
+    in references/palette.md; without it the active palette is used.
+    """
     if env.depth < 256:
-        return Text(s, style=f"{style} {theme['accent']}")
+        return Text(s, style=f"{style} {_role('accent', palette)}")
     text = Text()
     if env.depth < 16_777_216:
-        stops = GRADIENT_256
+        stops = _stops_256(palette)
         for i, ch in enumerate(s):
             text.append(ch, style=f"{style} {stops[(i * len(stops) // max(1, len(s))) % len(stops)]}")
         return text
     for i, ch in enumerate(s):
-        text.append(ch, style=f"{style} {_sample(i / max(1, len(s)) * 0.6 + phase, _stops())}")
+        text.append(ch, style=f"{style} {_sample(i / max(1, len(s)) * 0.6 + phase, _stops(palette))}")
     return text
 
 
@@ -488,7 +586,17 @@ class _GradientSpinner(ProgressColumn):
         return Text(frame, style=_sample(t * 0.35, _stops()))
 
 
-def state_frame(state: str, still: bool = False) -> Text:
+_LEVEL_ROLES = {"alert": "err", "ok": "ok", "warn": "warn", "info": "info"}
+
+
+def _level_style(level: Any, palette: str | None = None) -> str:
+    """The style of a piece from loaders.py that does not take the gradient."""
+    if level == 1:
+        return _role("accent", palette)
+    return theme[_LEVEL_ROLES[level]] if level else theme["border"]
+
+
+def state_frame(state: str, still: bool = False, palette: str | None = None) -> Text:
     """The current frame of a state spinner from loaders.py, tinted.
 
     Same colour rule as the identity spinner (one hue for the whole frame,
@@ -502,19 +610,20 @@ def state_frame(state: str, still: bool = False) -> Text:
     t = 0.0 if still else time.monotonic()
     frame = frames[int(t * 1000 / mod.STATES[state].interval) % len(frames)]
     if env.depth < 16_777_216:
-        return Text(frame, style=theme["accent"])
-    return Text(frame, style=_sample(t * 0.35, _stops()))
+        return Text(frame, style=_role("accent", palette))
+    return Text(frame, style=_sample(t * 0.35, _stops(palette)))
 
 
 def bar_frame(style: str, fraction: float, width: int = 26, done: bool = False,
-              still: bool = False) -> Text:
+              still: bool = False, palette: str | None = None) -> Text:
     """One frame of a bar drawn by a shape from loaders.py, tinted.
 
     The shape decides the characters and which of them are bright; this
     function decides the colours, so every shape wears the identity: bright
-    cells take the gradient by position, dim cells the border role. `done`
-    draws the settled state of a finished bar, and with `still` it stops
-    moving, which is how a bar is left in the scrollback.
+    cells take the gradient by position, dim cells the border role, and the
+    few cells a shape marks ok, warn, info or alert take that status role.
+    `done` draws the settled state of a finished bar, and with `still` it
+    stops moving, which is how a bar is left in the scrollback.
     """
     frozen = done or still
     now = 0.0 if frozen else time.monotonic()
@@ -527,12 +636,141 @@ def bar_frame(style: str, fraction: float, width: int = 26, done: bool = False,
     for text, level in cells:
         if level == 1 and env.depth >= 16_777_216:
             for ch in text:
-                bar.append(ch, style=_sample(x / width * 0.6 + phase, _stops()))
+                bar.append(ch, style=_sample(x / width * 0.6 + phase, _stops(palette)))
                 x += 1
             continue
-        bar.append(text, style=theme["accent"] if level == 1 else theme["err"] if level else theme["border"])
+        bar.append(text, style=_level_style(level, palette))
         x += len(text)
     return bar
+
+
+def toy_frame(name: str, fraction: float, done: bool = False, still: bool = False,
+              palette: str | None = None) -> Text:
+    """One frame of a two-line loading state from loaders.py, tinted.
+
+    Two rows of 22 cells joined by a newline, coloured by the same rule as
+    `bar_frame`. Place it in a live region of your own: a Rich `Progress` row
+    is one line tall, so `progress(style=...)` does not take these names.
+    """
+    frozen = done or still
+    now = 0.0 if frozen else time.monotonic()
+    mod = _loaders()
+    rows = mod.toy_rows(name, fraction, tick=int(now * 30), after=1.0 if done else 0.0, unicode=env.unicode)
+    phase = now * 0.25
+    out = Text()
+    for r, cells in enumerate(rows):
+        if r:
+            out.append("\n")
+        x = 0
+        for text, level in cells:
+            if level == 1 and env.depth >= 16_777_216:
+                for ch in text:
+                    out.append(ch, style=_sample(x / mod.TOY_WIDTH * 0.6 + phase, _stops(palette)))
+                    x += 1
+                continue
+            out.append(text, style=_level_style(level, palette))
+            x += len(text)
+    return out
+
+
+def effect_frame(text: str, effect: str, seconds: float) -> Text:
+    """One line at `seconds` into a text effect from loaders.py, as Rich Text.
+
+    The settled text is plain `fg`. On the way there a grey tone becomes
+    `muted` or `dim`, `highlight` uses reverse video, and `glitch` uses the
+    `err` and `info` roles. The palette gradient is not used: this is text.
+    """
+    out = Text()
+    for piece, tone in _loaders().effect_cells(effect, text, seconds, unicode=env.unicode):
+        if tone == 1:
+            style = theme["fg"]
+        elif tone == "inverse":
+            style = "reverse"
+        elif isinstance(tone, str):
+            style = theme[_LEVEL_ROLES[tone]]
+        else:
+            style = theme["muted"] if tone >= 0.6 else theme["dim"]
+        out.append(piece, style=style)
+    return out
+
+
+def reveal(text: str, effect: str = "typewriter") -> None:
+    """Print one line on stderr with a text effect, then leave the plain text.
+
+    For a headline or a result line, once per run. With animation off (pipe,
+    CI, NO_COLOR, TERM=dumb) it prints the text once and nothing else.
+    """
+    mod = _loaders()
+    text = re.sub(r"\s*\n\s*", " ", str(text))
+    total = mod.effect_seconds(effect, text)  # an unknown name fails here
+    if not env.animate:
+        err.print(text, style="fg", markup=False)
+        return
+    from rich.live import Live
+    start = time.monotonic()
+    with Live(effect_frame(text, effect, 0.0), console=err, refresh_per_second=30, transient=True) as live:
+        while (elapsed := time.monotonic() - start) < total:
+            live.update(effect_frame(text, effect, elapsed))
+            time.sleep(1 / 30)
+    err.print(text, style="fg", markup=False)
+
+
+def picture(rows: Sequence[Sequence[tuple[str, str]]], phase: float | None = None,
+            palette: str | None = None) -> Text:
+    """Rows of (text, role) from cards.py as one renderable.
+
+    A role is a theme role, `strong` for bold `fg`, or `gradient`, which is
+    sampled by column across the widest row and cycles with the clock unless
+    `phase` is given. Below truecolor the gradient is the accent role.
+    """
+    width = max([sum(len(text) for text, _ in row) for row in rows] + [1])
+    if phase is None:
+        phase = time.monotonic() * 0.25
+    out = Text()
+    for r, row in enumerate(rows):
+        if r:
+            out.append("\n")
+        x = 0
+        for text, role in row:
+            if role == "gradient" and env.depth >= 16_777_216:
+                for ch in text:
+                    out.append(ch, style=_sample(x / width * 0.6 + phase, _stops(palette)))
+                    x += 1
+                continue
+            if role == "strong":
+                style = "bold " + theme["fg"]
+            elif role in ("gradient", "accent", "accent2", "teal"):
+                style = _role("accent" if role == "gradient" else role, palette)
+            else:
+                style = theme[role]
+            out.append(text, style=style)
+            x += len(text)
+    return out
+
+
+_title_kept = False
+
+
+def window_title(text: str = "") -> None:
+    """Put text in the title of the terminal window or tab.
+
+    A long task can show its percent there, where it is visible from another
+    window. With no text the title the window had is given back. Does nothing
+    when stderr is not a terminal or animation is off.
+    """
+    global _title_kept
+    if not (env.stderr_tty and env.animate):
+        return
+    clean = re.sub(r"[\x00-\x1f\x7f-\x9f]", "", str(text))
+    if clean:
+        if not _title_kept:
+            sys.stderr.write("\x1b[22;0t")  # remember the current title
+            _title_kept = True
+        sys.stderr.write("\x1b]0;" + clean + "\x07")
+    elif _title_kept:
+        sys.stderr.write("\x1b]0;\x07\x1b[23;0t")
+        _title_kept = False
+    sys.stderr.flush()
 
 
 class _StateSpinner(ProgressColumn):
@@ -892,6 +1130,7 @@ def apply_color_flag(value: str) -> None:
     env = Env(**{**env.__dict__, "color": depth > 0, "depth": depth,
                  "animate": env.animate and depth > 0})
     theme = _roles()
+    _common["theme"] = _styles(theme)
     console = _console(sys.stdout, env.stdout_tty or value == "always")
     err = _console(sys.stderr, env.stderr_tty or value == "always")
 

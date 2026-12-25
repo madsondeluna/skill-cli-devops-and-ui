@@ -6,6 +6,9 @@ Usage:
   python scripts/demo_gallery.py --json     # data path only (what a pipe gets)
   python scripts/demo_gallery.py --fast     # no sleeps (for check_cli.py)
   python scripts/demo_gallery.py --loaders  # catalogue of bar styles and state spinners
+  python scripts/demo_gallery.py --palettes # the ten palettes, side by side
+  python scripts/demo_gallery.py --cards    # lists, checklists, agent cards, meters
+  python scripts/demo_gallery.py --palette cobalt   # any of the above in another palette
   python scripts/demo_gallery.py --version
 
 Also serves as the reference implementation of a "script" archetype CLI:
@@ -30,6 +33,9 @@ EXAMPLES = """examples:
   gallery --json          machine readable summary
   gallery --fast | cat    what a pipe receives (no ANSI)
   gallery --loaders       every bar style and state spinner, moving
+  gallery --palettes      the ten palettes, side by side
+  gallery --cards         lists, checklists, agent cards and meters
+  gallery --palette dusk  the gallery in another palette
 """
 
 CATALOGUE_SECONDS = 12.0
@@ -51,9 +57,11 @@ def _catalogue_frame(loaders, elapsed: float | None):
     for _ in range(5):
         grid.add_column(no_wrap=True)
     states = list(loaders.STATES)
-    rows = [("sober", name) for name in loaders.SOBER] + [("playful", name) for name in loaders.PLAYFUL]
+    tiers = (("sober", loaders.SOBER), ("ramps", loaders.RAMPS), ("playful", loaders.PLAYFUL), ("zoo", loaders.ZOO))
+    rows = [(tier, name) for tier, names in tiers for name in names]
+    firsts = {names[0] for _, names in tiers}
     for i, (tier, name) in enumerate(rows):
-        label = Text(tier if name in (loaders.SOBER[0], loaders.PLAYFUL[0]) else "", style="muted")
+        label = Text(tier if name in firsts else "", style="muted")
         cells = [label, Text(name, style="fg"),
                  ui.bar_frame(name, fraction, 26, done=done, still=still)]
         if i < len(states):
@@ -64,7 +72,78 @@ def _catalogue_frame(loaders, elapsed: float | None):
     head = Table.grid(padding=(0, 2))
     head.add_row(Text("bar styles  ui.progress(style=...)", style="accent2"),
                  Text("state spinners  ui.status(msg, state=...)", style="accent2"))
-    return Group(head, Text(""), grid)
+    toys = Table.grid(padding=(0, 3))
+    for start in (0, 5):
+        toys.add_row(*[Group(ui.toy_frame(name, fraction, done=done, still=still), Text(name, style="muted"))
+                       for name in list(loaders.TOYS)[start:start + 5]])
+    return Group(head, Text(""), grid, Text(""),
+                 Text("two-line states  ui.toy_frame(name, fraction)", style="accent2"), Text(""), toys)
+
+
+def palettes_frame(elapsed: float | None):
+    """Every palette on one row: gradient, a bar, a spinner, the three identity roles."""
+    from rich.text import Text
+
+    still = elapsed is None
+    fraction = 0.62 if still else min(1.0, (elapsed / 6.0) % 1.2)
+    grid = Table.grid(padding=(0, 2))
+    for name in ui.PALETTES:
+        roles = ui._roles(name)
+        sample = Text()
+        for role in ("accent", "accent2", "teal"):
+            sample.append(role + " ", style=roles[role])
+        grid.add_row(Text(name, style="fg"),
+                     ui.gradient_text(ui.G["rule"] * 14, phase=0.0 if still else elapsed * 0.25, style="", palette=name),
+                     ui.bar_frame("smooth", fraction, 20, still=still, palette=name),
+                     ui.state_frame("searching", still=still, palette=name), sample)
+    return grid
+
+
+def cards_frame(tick: int):
+    """One of each picture from cards.py, in the active palette."""
+    import cards
+    from rich.console import Group
+    from rich.text import Text
+
+    branches = ["main", "dark-mode", "fix/login-redirect", "feature/billing", "feature/search"]
+    steps = [{"name": "npm install", "state": "done", "seconds": 2.4},
+             {"name": "npm test", "state": "run", "seconds": 0.8}, {"name": "npm run build"}]
+    session = ["> fix the login bug", "\u25cf Read auth.js", "\u25cf Edit auth.js", "\u25cf Run npm test"]
+    u, phase = ui.env.unicode, tick / 30 * 0.25
+    left = Table.grid()
+    for title, rows in (
+            ("pick_rows", cards.pick_rows(branches, at=2, title="Which branch", height=5, unicode=u)),
+            ("steps_rows", cards.steps_rows(steps, tick=tick // 3, unicode=u)),
+            ("compact_rows", cards.compact_rows(session, "Login fixed, 12 tests pass", 0.5, unicode=u)),
+            ("border_rows", cards.border_rows(0.4, 43, 5, ["npm install"], unicode=u))):
+        left.add_row(Group(Text(title, style="accent2"), ui.picture(rows, phase), Text("")))
+    right = Table.grid()
+    for title, rows in (
+            ("allow_rows", cards.allow_rows("agent", "run a command", "git push origin main", at=1, unicode=u)),
+            ("ask_rows", cards.ask_rows("Which sign-in should I add?", ["Email and password", "Google"], at=0, unicode=u)),
+            ("meter_rows", cards.meter_rows(percent=54, resets=8036, seconds=6, unicode=u)),
+            ("waves_rows", cards.waves_rows(0.45, tick=tick, width=41, height=6, unicode=u))):
+        right.add_row(Group(Text(title, style="accent2"), ui.picture(rows, phase), Text("")))
+    if ui.err.width < 92:  # two columns need 43 + 4 + 41 cells
+        return Group(left, right)
+    both = Table.grid(padding=(0, 4))
+    both.add_row(left, right)
+    return both
+
+
+def play(frame, fast: bool) -> None:
+    """Show a frame function on stderr: moving on a terminal, one still otherwise."""
+    from rich.live import Live
+
+    if fast or not ui.env.animate:
+        ui.err.print(frame(None))
+        return
+    start = time.monotonic()
+    with Live(frame(0.0), console=ui.err, refresh_per_second=15) as live:
+        while (elapsed := time.monotonic() - start) < CATALOGUE_SECONDS:
+            live.update(frame(elapsed))
+            time.sleep(1 / 15)
+        live.update(frame(None))
 
 
 def catalogue(fast: bool) -> None:
@@ -93,9 +172,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fast", action="store_true", help="skip sleeps and animation")
     parser.add_argument("--loaders", action="store_true",
                         help="show every bar style and state spinner, then exit")
-    parser.add_argument("--version", action="version", version="gallery 1.0.0")
+    parser.add_argument("--palettes", action="store_true", help="show the ten palettes, then exit")
+    parser.add_argument("--cards", action="store_true", help="show the eight pictures, then exit")
+    parser.add_argument("--palette", choices=ui.PALETTES, default=None, metavar="NAME",
+                        help="identity colours, aurora by default")
+    parser.add_argument("--version", action="version", version="gallery 1.2.0")
     args = ui.parse_args(parser, argv)  # exit 2 with a hint on usage errors
     ui.apply_color_flag(args.color)
+    if args.palette:
+        ui.use_palette(args.palette)
     ui.install_signal_handlers()
     if args.fast:
         os.environ["GALLERY_NO_ANIMATION"] = "1"
@@ -107,12 +192,30 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.loaders:
         import loaders
-        names = {"tool": "gallery", "bar_styles": {"sober": list(loaders.SOBER), "playful": list(loaders.PLAYFUL)},
-                 "state_spinners": list(loaders.STATES)}
+        names = {"tool": "gallery",
+                 "bar_styles": {"sober": list(loaders.SOBER), "ramps": list(loaders.RAMPS),
+                                "playful": list(loaders.PLAYFUL), "zoo": list(loaders.ZOO)},
+                 "state_spinners": list(loaders.STATES), "two_line_states": list(loaders.TOYS),
+                 "text_effects": list(loaders.EFFECTS)}
         if args.json:
             ui.emit(names, as_json=True)
             return 0
         catalogue(args.fast)
+        return 0
+
+    if args.palettes:
+        if args.json:
+            ui.emit({"tool": "gallery", "palettes": list(ui.PALETTES), "active": ui.PALETTE}, as_json=True)
+            return 0
+        play(palettes_frame, args.fast)
+        return 0
+
+    if args.cards:
+        if args.json:
+            ui.emit({"tool": "gallery", "pictures": ["pick", "steps", "allow", "ask", "meter", "compact",
+                                                     "waves", "border"]}, as_json=True)
+            return 0
+        play(lambda elapsed: cards_frame(0 if elapsed is None else int(elapsed * 30)), args.fast)
         return 0
 
     if args.json:

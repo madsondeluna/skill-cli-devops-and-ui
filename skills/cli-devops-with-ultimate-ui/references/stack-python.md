@@ -21,12 +21,22 @@ the matching unittest module. `scripts/demo_gallery.py` shows the template
 used by a complete shape 1 tool. The section below explains what the template
 does and why, for when it needs to be extended.
 
-`loaders.py` in the same folder is optional: 24 bar shapes and 22 state
-spinners, pure Python with no dependency. Copy it (with `LICENSE-cli-kit.txt`
+`loaders.py` in the same folder is optional: 46 bar shapes, 22 state
+spinners, 10 two-line states and 12 text effects, pure Python with no
+dependency. Copy it (with `LICENSE-cli-kit.txt`
 and `test_loaders.py`) only when the tool uses `ui.progress(style=...)`,
-`ui.status(..., state=...)` or `ui.thinking(state=...)`; `ui.py` imports it on
-first use and works without it. The catalogue and the rules for choosing are in
-`motion.md`.
+`ui.status(..., state=...)`, `ui.thinking(state=...)`, `ui.toy_frame` or
+`ui.reveal`; `ui.py` imports it on first use and works without it. The
+catalogue and the rules for choosing are in `motion.md`.
+
+`cards.py` is optional in the same way: 8 pictures (pick list, checklist,
+permission and question cards, usage meter, compaction, water, border bar)
+returned as rows for `ui.picture`. Copy it with `LICENSE-cli-kit.txt` and
+`test_cards.py`; see `agent-ui.md`.
+
+The identity colours come in ten palettes. `ui.use_palette("cobalt")` at
+startup, or `TOOL_PALETTE` in the environment, switches them; `palette.md`
+lists the sets and the combinations.
 
 ## Output module (`ui.py`)
 

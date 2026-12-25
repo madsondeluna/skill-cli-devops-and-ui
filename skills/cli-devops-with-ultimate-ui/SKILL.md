@@ -4,7 +4,7 @@ description: Builds, reviews and polishes command line tools and terminal UIs th
 license: MIT
 metadata:
   author: Madson A. de Luna Aragao
-  version: 1.1.0
+  version: 1.2.0
   category: developer-tools
   tags: [cli, tui, terminal, python, typescript, rich, textual, ink, typer, go, rust]
 ---
@@ -66,7 +66,7 @@ streams, TTY, NO_COLOR, exit codes, --json and help. Then load by need:
 
 | Need | Read |
 |---|---|
-| Colors, contrast, gradient stops, glyphs, box drawing | `references/palette.md` |
+| Colors, the ten palettes, combinations, contrast, gradient stops, glyphs, box drawing | `references/palette.md` |
 | What a screen is made of: banner, status, steps, progress, table, tree, diff, panel, prompt, footer | `references/anatomy.md` |
 | Spinners, state spinners, progress, bar styles, animated gradient, streaming, flicker free rendering | `references/motion.md` |
 | Launcher screens, single choice menus, keybinding footers | `references/launcher.md` |
@@ -172,9 +172,13 @@ knows about TTYs, color depth, animation and the theme. They ship the
 environment detection, the tiered palette, the OKLCH gradient sampler with
 depth fallback, synchronized output, Ctrl-C handling, the `--color` flag and
 JSON emission. `assets/templates/python/test_ui.py` is the matching test.
-`loaders.py` and `loaders.ts` beside them are optional: 24 bar shapes and 22
-state spinners (searching, compiling, rate limited) that the template tints
-with the identity gradient. The default spinner and bar need neither file.
+`loaders.py` and `loaders.ts` beside them are optional: 46 bar shapes in four
+tiers, 22 state spinners (searching, compiling, rate limited), 10 two-line
+states and 12 text effects that the template tints with the identity
+gradient. `cards.py` and `cards.ts` are optional too: 8 pictures (pick list,
+checklist, permission and question cards, usage meter, context compaction,
+water, border bar) returned as rows of text and role. The default spinner and
+bar need none of these files.
 `scripts/demo_gallery.py` is a complete shape 1 reference tool built on the
 template; run it to show the identity before writing code.
 
@@ -282,7 +286,14 @@ run here, walk `review-checklist.md` and say which items were verified.
 
 ## Visual identity
 
-Cool multi-hue: teal to blue to violet (`aurora` in `assets/theme.json`).
+Cool multi-hue: teal to blue to violet (`aurora` in `assets/theme.json`) is
+the default. Nine more palettes are built in (`cobalt`, `glacier`, `lagoon`,
+`moss`, `ember`, `dusk`, `orchid`, `bloom`, `graphite`): a palette sets the
+gradient and the `accent`, `accent2` and `teal` roles, and never the text,
+border or status roles. Use `aurora` unless the user names a palette or asks
+for another colour; then call `ui.use_palette(name)` once at startup. The
+values, the contrast and the combinations that read well (palette, bar style,
+state spinner, text effect) are in `palette.md`.
 Three fixed decisions shape every tool built here:
 
 1. Banner: the tool name in the shadow font, one continuous gradient across
@@ -293,9 +304,11 @@ Three fixed decisions shape every tool built here:
 2. Motion: spinners and progress bars carry the gradient and cycle it
    continuously while the live region is visible, then freeze at completion.
    One moving gradient at a time; nothing static ever shimmers. A tool may
-   swap the shape (a bar style, a state spinner from `motion.md`) but never
-   the colour: every shape wears the same gradient. The playful bar styles
-   are used only when the user asks for one by name.
+   swap the shape (a bar style, a state spinner, a two-line state or a text
+   effect from `motion.md`) and the palette (`palette.md`), but never colour
+   one shape by hand: every shape wears the gradient of the palette in use.
+   The playful and zoo bar styles and the two-line states are used only when
+   the user asks for one by name.
 3. Grouping: rounded panels with a visible border (`ui.panel`) are the default
    way to group a block of output. ASCII box when the locale is not UTF-8. A
    choice is presented as a launcher inside one panel, with a permanent
@@ -355,5 +368,6 @@ with its fix, plus a patched file when the fix is mechanical.
 Original content, informed by the GNU Coding Standards, the POSIX utility
 conventions, Microsoft's .NET command line guidance, the Agent Skills format,
 and the terminal work of Charm, Textual and Rich. The bar shapes and state
-spinner frames in the `loaders` modules are adapted from cli-kit by Ben Gordon
-(MIT License, notice in `LICENSE-cli-kit.txt` next to each module).
+spinner frames in the `loaders` modules and the pictures in the `cards`
+modules are adapted from cli-kit by Ben Gordon (MIT License, notice in
+`LICENSE-cli-kit.txt` next to each module).

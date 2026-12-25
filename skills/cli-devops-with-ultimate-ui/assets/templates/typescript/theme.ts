@@ -102,10 +102,117 @@ export const roles = {
 
 export type Role = keyof typeof roles.dark;
 
-export function theme(): Record<Role, string> {
-  if (env.depth >= 16777216) return env.lightBg ? roles.light : roles.dark;
-  if (env.depth >= 256) return roles.c256 as Record<Role, string>;
-  return roles.c16 as Record<Role, string>;
+// ---------------------------------------------------------------------------
+// Palettes: the identity colours a tool can wear. A palette sets the gradient
+// and the three identity roles (accent, accent2, teal, in that order). Text,
+// borders and the status roles are the same in every palette, so meaning never
+// moves with the look. Values and contrast are in references/palette.md.
+// ---------------------------------------------------------------------------
+
+export interface Palette {
+  gradientDark: string[]; gradientLight: string[]; gradient256: string[];
+  dark: string[]; light: string[]; c256: string[]; c16: string[];
+}
+
+export const PALETTES: Record<string, Palette> = {
+  aurora: {
+    gradientDark: ["#3DDBC7", "#38BDF8", "#5B9CFF", "#8B7BFF", "#C084FC"],
+    gradientLight: ["#0F766E", "#0284C7", "#2358D6", "#5B3FD1", "#8A3FC4"],
+    gradient256: ["ansi256(80)", "ansi256(75)", "ansi256(111)", "ansi256(141)"],
+    dark: ["#6FA3FF", "#B49CFF", "#3DDBC7"], light: ["#2358D6", "#6B33D6", "#0F7A6E"],
+    c256: ["ansi256(75)", "ansi256(141)", "ansi256(80)"], c16: ["blue", "magenta", "cyan"],
+  },
+  cobalt: {
+    gradientDark: ["#A9BCFF", "#7F9BFF", "#5C7CF5", "#4A63E0", "#6C86FA"],
+    gradientLight: ["#3F56C0", "#2E4BC6", "#2440B0", "#1D3596", "#2E4BC6"],
+    gradient256: ["ansi256(147)", "ansi256(105)", "ansi256(69)", "ansi256(62)"],
+    dark: ["#7F9BFF", "#A9BCFF", "#7CD0F5"], light: ["#465DCB", "#5363A9", "#006F96"],
+    c256: ["ansi256(105)", "ansi256(147)", "ansi256(117)"], c16: ["blue", "blueBright", "cyan"],
+  },
+  glacier: {
+    gradientDark: ["#D5F5FB", "#A8E6F8", "#7DD0FA", "#62AEF7", "#5E8DF2"],
+    gradientLight: ["#63858C", "#428A9D", "#188AB7", "#2283D4", "#477BEF"],
+    gradient256: ["ansi256(195)", "ansi256(153)", "ansi256(117)", "ansi256(75)"],
+    dark: ["#7DC8FA", "#A9B8FB", "#C6F1F8"], light: ["#006DA1", "#5561A7", "#3F6D74"],
+    c256: ["ansi256(117)", "ansi256(147)", "ansi256(195)"], c16: ["cyan", "blue", "cyanBright"],
+  },
+  lagoon: {
+    gradientDark: ["#B5E853", "#5EE08A", "#2DD4BF", "#22D3EE", "#4FB8F5"],
+    gradientLight: ["#5B8E00", "#009434", "#00917C", "#008CAA", "#0088CB"],
+    gradient256: ["ansi256(149)", "ansi256(78)", "ansi256(43)", "ansi256(45)"],
+    dark: ["#34D5C0", "#7CCBFA", "#B5E853"], light: ["#007462", "#006D9E", "#447300"],
+    c256: ["ansi256(79)", "ansi256(117)", "ansi256(149)"], c16: ["cyan", "blue", "green"],
+  },
+  moss: {
+    gradientDark: ["#EAD9A0", "#C8CF7C", "#98BE6E", "#66AB80", "#55A09A"],
+    gradientLight: ["#927F3F", "#80861C", "#638C2D", "#3D9060", "#308E88"],
+    gradient256: ["ansi256(187)", "ansi256(186)", "ansi256(107)", "ansi256(72)"],
+    dark: ["#9CC872", "#E7D49A", "#63B3A4"], light: ["#457300", "#796520", "#007364"],
+    c256: ["ansi256(149)", "ansi256(186)", "ansi256(73)"], c16: ["green", "yellow", "cyan"],
+  },
+  ember: {
+    gradientDark: ["#FFD166", "#FFB259", "#FF8F5E", "#FF7285", "#F47FC0"],
+    gradientLight: ["#A97700", "#C06C00", "#D65914", "#E64362", "#D34F9D"],
+    gradient256: ["ansi256(221)", "ansi256(215)", "ansi256(209)", "ansi256(204)"],
+    dark: ["#FFA869", "#F78FB3", "#FFD98A"], light: ["#A84C00", "#AE3F6C", "#886000"],
+    c256: ["ansi256(215)", "ansi256(211)", "ansi256(222)"], c16: ["yellow", "magenta", "yellowBright"],
+  },
+  dusk: {
+    gradientDark: ["#7F8CFA", "#A78BFA", "#C686FB", "#E77CF2", "#F57DB8"],
+    gradientLight: ["#6A74F1", "#8E6AE8", "#A95DE3", "#C74AD5", "#D64E96"],
+    gradient256: ["ansi256(105)", "ansi256(141)", "ansi256(177)", "ansi256(212)"],
+    dark: ["#A993FB", "#F09BEA", "#8FA2FF"], light: ["#7152C4", "#9E429A", "#4F5DC2"],
+    c256: ["ansi256(141)", "ansi256(212)", "ansi256(111)"], c16: ["magenta", "magentaBright", "blue"],
+  },
+  orchid: {
+    gradientDark: ["#F9A8D4", "#DDB5FB", "#B4B9FC", "#9CCBFB", "#A5EFE2"],
+    gradientLight: ["#BA6495", "#9A6EB9", "#767AC2", "#4F83B6", "#348E81"],
+    gradient256: ["ansi256(218)", "ansi256(183)", "ansi256(147)", "ansi256(153)"],
+    dark: ["#D3B3FC", "#F9A8D4", "#A5EFE2"], light: ["#7A56A3", "#9D497A", "#0B7367"],
+    c256: ["ansi256(183)", "ansi256(218)", "ansi256(158)"], c16: ["magenta", "magentaBright", "cyan"],
+  },
+  bloom: {
+    gradientDark: ["#FFC7DF", "#FFA3CA", "#FF82B0", "#F56C95", "#E877C6"],
+    gradientLight: ["#A96F89", "#C25F8D", "#D94D87", "#E3447B", "#CF4FAC"],
+    gradient256: ["ansi256(224)", "ansi256(218)", "ansi256(211)", "ansi256(204)"],
+    dark: ["#FF94C0", "#EDA6EA", "#FFC7DF"], light: ["#AE3B71", "#954A94", "#8D556F"],
+    c256: ["ansi256(211)", "ansi256(218)", "ansi256(224)"], c16: ["magenta", "magentaBright", "white"],
+  },
+  graphite: {
+    gradientDark: ["#F1F4F8", "#CDD5E0", "#9AA6B8", "#748196", "#9AA6B8"],
+    gradientLight: ["#858D99", "#6F7987", "#566170", "#434D5B", "#566170"],
+    gradient256: ["ansi256(255)", "ansi256(188)", "ansi256(248)", "ansi256(102)"],
+    dark: ["#CDD5E0", "#9AA6B8", "#E4E9F0"], light: ["#606873", "#5B677A", "#62676E"],
+    c256: ["ansi256(188)", "ansi256(248)", "ansi256(255)"], c16: ["white", "gray", "whiteBright"],
+  },
+};
+
+const named = process.env[`${TOOL}_PALETTE`] ?? "";
+let active = Object.prototype.hasOwnProperty.call(PALETTES, named) ? named : "aurora";
+
+/** The name of the active palette. */
+export const palette = (): string => active;
+
+/** Switch the identity colours. Call it once at startup, before anything is drawn. */
+export function usePalette(name: string): void {
+  if (!Object.prototype.hasOwnProperty.call(PALETTES, name)) {
+    throw new Error(`no palette named "${name}"; valid names: ${Object.keys(PALETTES).join(", ")}`);
+  }
+  active = name;
+}
+
+/** Roles in the active palette, or in a named one for a second voice. */
+export function theme(name: string = active): Record<Role, string> {
+  const pal = PALETTES[name];
+  const [base, values] = env.depth >= 16777216
+    ? (env.lightBg ? [roles.light, pal.light] : [roles.dark, pal.dark])
+    : env.depth >= 256 ? [roles.c256, pal.c256] : [roles.c16, pal.c16];
+  return { ...(base as Record<Role, string>), accent: values[0], accent2: values[1], teal: values[2] };
+}
+
+/** Gradient stops of the active palette, or of a named one, for the background in use. */
+export function gradientStops(name: string = active): string[] {
+  return env.lightBg ? PALETTES[name].gradientLight : PALETTES[name].gradientDark;
 }
 
 export const GRADIENT_DARK = ["#3DDBC7", "#38BDF8", "#5B9CFF", "#8B7BFF", "#C084FC"];
@@ -163,7 +270,7 @@ function oklabToHex([L, a, b]: Lab): string {
 }
 
 /** Sample the gradient at t in [0, 1); wraps so phase shifting loops. */
-export function sampleGradient(t: number, stops = env.lightBg ? GRADIENT_LIGHT : GRADIENT_DARK): string {
+export function sampleGradient(t: number, stops = gradientStops()): string {
   const u = ((t % 1) + 1) % 1;
   const pos = u * stops.length;
   const i = Math.floor(pos) % stops.length;
@@ -182,7 +289,8 @@ export function gradientColors(text: string, phase = 0): string[] {
   const t = theme();
   if (env.depth < 256) return Array.from(text, () => t.accent);
   if (env.depth < 16777216) {
-    return Array.from(text, (_, i) => GRADIENT_256[Math.floor((i * GRADIENT_256.length) / Math.max(1, text.length)) % GRADIENT_256.length]);
+    const stops = PALETTES[active].gradient256;
+    return Array.from(text, (_, i) => stops[Math.floor((i * stops.length) / Math.max(1, text.length)) % stops.length]);
   }
   return Array.from(text, (_, i) => sampleGradient((i / Math.max(1, text.length)) * 0.6 + phase));
 }

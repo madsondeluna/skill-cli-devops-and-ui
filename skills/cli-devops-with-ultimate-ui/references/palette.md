@@ -1,6 +1,7 @@
 # Palette and glyphs
 
-Source of truth: `assets/theme.json` (theme name `aurora`). Code refers to
+Source of truth: `assets/theme.json` (default palette `aurora`, nine more in
+its `palettes` block). Code refers to
 roles, never to raw colors. The same code renders on 16, 256 and truecolor
 terminals and the theme can be swapped by editing one file. Run
 `python scripts/palette.py` to see the swatches in the current terminal and
@@ -140,6 +141,71 @@ One font, so hierarchy comes from color, bold, dim and spacing.
 
 OSC 8 (`ESC ] 8 ; ; url ESC \ text ESC ] 8 ; ; ESC \`) on a TTY only; piped
 output gets the plain URL. Style the link text with `accent` and underline.
+
+## Palettes
+
+A palette sets the gradient (dark, light, 256 colours) and the three identity
+roles `accent`, `accent2` and `teal` (dark, light, 256 and 16 colours). `fg`,
+`muted`, `dim`, `border`, `bg_panel` and the status roles `ok`, `warn`, `err`
+and `info` are the same in every palette, so meaning never moves with the look.
+
+| Palette | Hues | Gradient stops, dark | accent | accent2 | teal |
+|---|---|---|---|---|---|
+| `aurora` | teal, blue, violet; the default | `#3DDBC7 #38BDF8 #5B9CFF #8B7BFF #C084FC` | `#6FA3FF` | `#B49CFF` | `#3DDBC7` |
+| `cobalt` | deep blue on one hue | `#A9BCFF #7F9BFF #5C7CF5 #4A63E0 #6C86FA` | `#7F9BFF` | `#A9BCFF` | `#7CD0F5` |
+| `glacier` | ice to sky blue | `#D5F5FB #A8E6F8 #7DD0FA #62AEF7 #5E8DF2` | `#7DC8FA` | `#A9B8FB` | `#C6F1F8` |
+| `lagoon` | lime, emerald, cyan | `#B5E853 #5EE08A #2DD4BF #22D3EE #4FB8F5` | `#34D5C0` | `#7CCBFA` | `#B5E853` |
+| `moss` | sand, olive, sage | `#EAD9A0 #C8CF7C #98BE6E #66AB80 #55A09A` | `#9CC872` | `#E7D49A` | `#63B3A4` |
+| `ember` | amber, orange, rose | `#FFD166 #FFB259 #FF8F5E #FF7285 #F47FC0` | `#FFA869` | `#F78FB3` | `#FFD98A` |
+| `dusk` | indigo, violet, pink | `#7F8CFA #A78BFA #C686FB #E77CF2 #F57DB8` | `#A993FB` | `#F09BEA` | `#8FA2FF` |
+| `orchid` | pastel pink, lilac, sky, mint | `#F9A8D4 #DDB5FB #B4B9FC #9CCBFB #A5EFE2` | `#D3B3FC` | `#F9A8D4` | `#A5EFE2` |
+| `bloom` | pink to rose | `#FFC7DF #FFA3CA #FF82B0 #F56C95 #E877C6` | `#FF94C0` | `#EDA6EA` | `#FFC7DF` |
+| `graphite` | greys, no hue | `#F1F4F8 #CDD5E0 #9AA6B8 #748196 #9AA6B8` | `#CDD5E0` | `#9AA6B8` | `#E4E9F0` |
+
+Light, 256 and 16 colour values are in `assets/theme.json`. Every identity role
+clears 4.5 to 1 on the dark and on the light panel background, and every
+gradient stop clears 3 to 1; `python scripts/palette.py --palettes` prints the
+lowest ratio of each set.
+
+Choosing:
+
+- `aurora` unless the user names a palette or asks for another colour.
+- One palette per tool, set once at startup: `ui.use_palette("cobalt")` in
+  Python, `usePalette("cobalt")` in TypeScript, or `TOOL_PALETTE=cobalt` in the
+  environment (the prefix is the tool name in capitals). An unknown name in
+  the environment falls back to `aurora`; an unknown name in code raises.
+- A second palette may tint one separate element (a banner, a meter) through
+  `palette=` on `gradient_text`, `bar_frame`, `state_frame`, `toy_frame` and
+  `picture`, or `theme(name)` and `gradientStops(name)` in TypeScript. Pick a
+  neighbour: the `pairs` block of `theme.json` lists them. `graphite` goes with
+  any.
+- `ember` and `moss` have an identity role near `warn`, `lagoon` and `moss`
+  near `ok`, `bloom` and `ember` a gradient near `err`. Status lines keep their
+  glyph in every palette, so the meaning holds; do not drop the glyph.
+- `python scripts/palette.py --palette dusk --rich` (or `--ink`, `--gradient
+  N`) exports the theme object of a palette for another stack.
+
+## Combinations
+
+Recipes that read well together, from the `combinations` block of
+`theme.json`. A tool picks one row and keeps it on every command.
+
+| Recipe | Palette | Bar style | State spinner | Text effect | Use |
+|---|---|---|---|---|---|
+| default | `aurora` | `smooth` | `planning` | `typewriter` | any tool |
+| infra | `cobalt` | `eighths` | `connecting` | `slide` | deploy, cloud and network tools |
+| data | `glacier` | `water` | `streaming` | `fade` | downloads, ETL and backups |
+| build | `lagoon` | `bricks` | `compiling` | `unfold` | compilers, bundlers and test runners |
+| science | `moss` | `shade` | `reading` | `fade` | analysis pipelines and lab tools |
+| release | `ember` | `fade` | `deploying` | `highlight` | release and publishing tools |
+| agent | `dusk` | `dots` | `thinking` | `decode` | agent front ends and chat tools |
+| notes | `orchid` | `tiles` | `writing` | `typewriter` | writing, notes and personal tools |
+| media | `bloom` | `pies` | `searching` | `wave` | music, media and catalogue tools |
+| ops | `graphite` | `classic` | `spinning_up` | `slide` | CI helpers, servers and tools read in logs |
+
+The state spinner of a recipe is its default; a tool still uses the state that
+names the work in hand (`searching` while it searches). One bar style, one
+text effect and one palette per tool.
 
 ## Theme file
 
